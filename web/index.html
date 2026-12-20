@@ -96,6 +96,7 @@
     <button id="aggiorna" class="primario" hidden>Aggiorna risultati</button>
   </header>
   <p id="messaggio" class="avviso" role="alert" hidden></p>
+  <p id="coda" class="nota" role="status" hidden></p>
   <ul id="caricamenti" aria-live="polite"></ul>
   <div id="vuoto" hidden>
     <h2>Nessuna schedina salvata</h2>
@@ -264,8 +265,36 @@ $("corpo").addEventListener("click", e => { const r = e.target.closest("tr"); if
 $("corpo").addEventListener("keydown", e => { if (e.key === "Enter") dettaglio(+e.target.closest("tr").dataset.id); });
 $("aggiorna").addEventListener("click", aggiorna);
 $("giornate").addEventListener("change", e => { const [s, g] = e.target.value.split("|"); messaggio(); apri(s, g).catch(x => messaggio(x.message)); });
-apri().catch(e => messaggio(e.message));
-api("/api/telegram").then(t => { if (t.link) { $("telegram").href = t.link; $("telegram").hidden = t.collegato; } }).catch(() => {});
+
+// ---- foto in arrivo da Telegram: mostra quante ne mancano e aggiorna la tabella man mano
+let codaPrima = 0, contePrima = null;
+const conte = () => Object.fromEntries((dati?.giornate || []).map(g => [`${g.stagione}|${g.giornata}`, g.schedine]));
+async function controllaCoda() {
+  let attesa = 20000;
+  try {
+    const t = await api("/api/telegram");
+    if (!t.link) return;
+    $("telegram").href = t.link; $("telegram").hidden = t.collegato;
+    const n = t.in_coda;
+    if (n && !codaPrima) contePrima = conte();
+    if (n !== codaPrima && dati && !$("dettaglio").open && !$("aggiorna").disabled) await apri(dati.stagione, dati.giornata);
+    if (n) {
+      attesa = 4000;
+      $("coda").textContent = `${n === 1 ? "1 messaggio" : n + " messaggi"} in arrivo da Telegram: li leggo uno alla volta…`;
+    } else if (codaPrima) {
+      const nuove = Object.entries(conte()).map(([k, v]) => [k.split("|")[1], v - (contePrima[k] || 0)]).filter(x => x[1] > 0);
+      $("coda").textContent = nuove.length
+        ? "Arrivate da Telegram: " + nuove.map(([g, q]) => `${q} in giornata ${g}`).join(", ") + ". Cambi giornata dal menu in alto."
+        : "Messaggi di Telegram letti: nessuna squadra nuova.";
+    }
+    if (n || codaPrima) $("coda").hidden = false;
+    codaPrima = n;
+  } catch { /* riprova al prossimo giro */ }
+  // Solo a pagina visibile: una scheda dimenticata terrebbe sveglia l'app per sempre
+  const riparti = () => document.hidden ? document.addEventListener("visibilitychange", riparti, { once: true }) : controllaCoda();
+  setTimeout(riparti, attesa);
+}
+apri().catch(e => messaggio(e.message)).then(controllaCoda);
 </script>
 </body>
 </html>

@@ -77,6 +77,11 @@ def collegato() -> bool:
     return bool(archivio.impostazione("telegram_chat"))
 
 
+def in_coda() -> int:
+    """Messaggi che Telegram deve ancora consegnare (o che l'app sta leggendo)."""
+    return _chiama("getWebhookInfo").get("pending_update_count", 0)
+
+
 def gestisci(update: dict, acquisisci, pagina: str) -> None:
     """`acquisisci(bytes)` salva la schedina e ne restituisce i dati, o solleva ErroreSchedina."""
     with _turno:

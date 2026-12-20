@@ -96,6 +96,8 @@ class Lettura(unittest.TestCase):
     def test_mercati_attaccati(self):
         self.assertEqual(parse_market_line("DC +OVER/UNDER 1X + OVER( 1.5 ) 1.40"), ("DC + Over/Under", "1X + OVER (1.5)", 1.40))
         self.assertEqual(parse_market_line("1X2 + OVER/UNDER 2+OVER(2.5) 2.10"), ("1X2 + Over/Under", "2 + OVER (2.5)", 2.10))
+        self.assertEqual(parse_market_line("GGING GG 1.89"), ("GG/NG", "GG", 1.89))
+        self.assertEqual(parse_market_line("1X2 XX 3.20"), ("1X2", "X", 3.20))
         self.assertEqual(parse_market_line("1X2 X 3.45"), ("1X2", "X", 3.45))
 
 
@@ -164,7 +166,7 @@ class Api(unittest.TestCase):
         def chiama(metodo, **dati):
             if metodo == "sendMessage":
                 inviati.append(dati["text"])
-            return {"username": "prova_bot", "file_path": "f"}
+            return {"username": "prova_bot", "file_path": "f", "pending_update_count": 3}
 
         def acquisisci(foto):
             letture.append(foto)
@@ -187,6 +189,8 @@ class Api(unittest.TestCase):
             manda(4, text="/start " + telegram_bot.link_collegamento().split("=")[1])
             self.assertTrue(telegram_bot.collegato())
             self.assertEqual(letture, [])
+            with patch.object(web, "INDIRIZZO", "https://x"):
+                self.assertEqual(self.c.get("/api/telegram").get_json()["in_coda"], 3)
             manda(5, **foto)
             manda(5, **foto)  # Telegram rimanda lo stesso messaggio
             self.assertEqual(letture, [b"grande"])

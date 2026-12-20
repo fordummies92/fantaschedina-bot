@@ -12,12 +12,12 @@ from PIL import Image, ImageEnhance, ImageOps
 
 logger = logging.getLogger(__name__)
 
-# Mercati noti, i combinati per primi. Gli spazi attorno al "+" vanno e vengono nell'OCR.
+# Mercati noti, i combinati per primi. La barra di "GG/NG" a volte diventa una I. Gli spazi attorno al "+" vanno e vengono nell'OCR.
 KNOWN_MARKETS = [
     (re.compile(r"(DC|1X2)\s*\+\s*OVER\s*/\s*UNDER", re.I), r"{} + Over/Under"),
     (re.compile(r"(DC|1X2)\s*\+\s*MULTIGOAL", re.I), r"{} + Multigoal"),
-    (re.compile(r"(DC|1X2)\s*\+\s*GG\s*/\s*NG", re.I), r"{} + GG/NG"),
-    (re.compile(r"GG\s*/\s*NG", re.I), "GG/NG"),
+    (re.compile(r"(DC|1X2)\s*\+\s*GG\s*[/I|l1]?\s*NG", re.I), r"{} + GG/NG"),
+    (re.compile(r"GG\s*[/I|l1]?\s*NG", re.I), "GG/NG"),
     (re.compile(r"O/U\s*FT", re.I), "O/U FT"),
     (re.compile(r"MULTIGOAL", re.I), "Multigoal"),
     (re.compile(r"1X2", re.I), "1X2"),
@@ -79,7 +79,8 @@ def parse_market_line(line: str):
             prediction = re.sub(r"\s*\+\s*", " + ", prediction)
             prediction = re.sub(r"\s*\(\s*", " (", prediction)
             prediction = re.sub(r"\s+\)", ")", prediction)
-            return market, prediction.strip(), quota
+            prediction = re.sub(r"^XX$", "X", prediction.strip(), flags=re.I)  # X letta doppia
+            return market, prediction, quota
 
     # Fallback: split per spazi multipli
     parts = re.split(r"\s{2,}", rest)

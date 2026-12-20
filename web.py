@@ -130,7 +130,8 @@ def stato_telegram():
     if not (INDIRIZZO and telegram_bot.attivo()):
         return jsonify({"link": None})
     try:
-        return jsonify({"link": telegram_bot.link_collegamento(), "collegato": telegram_bot.collegato()})
+        return jsonify({"link": telegram_bot.link_collegamento(), "collegato": telegram_bot.collegato(),
+                        "in_coda": telegram_bot.in_coda()})
     except RuntimeError as e:
         logger.error("%s", e)
         return jsonify({"link": None})
