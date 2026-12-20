@@ -89,6 +89,13 @@ def pronostico_valido(pronostico: str) -> bool:
     return bool(t) and _valuta(t, 0, 0) is not None
 
 
+PUNTI_ESATTO = 3  # un risultato esatto preso; tutti gli altri pronostici valgono 1
+
+
+def punti(pronostico: str) -> int:
+    return PUNTI_ESATTO if re.fullmatch(r"\s*\d+\s*:\s*\d+\s*", pronostico or "") else 1
+
+
 def stato_pronostico(pronostico: str, partita: dict | None) -> str:
     """
     presa / persa      → deciso: partita finita, o esito che altri gol non possono cambiare

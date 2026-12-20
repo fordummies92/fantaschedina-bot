@@ -37,6 +37,15 @@ SCHEMA = [
         aggiornata TEXT,
         PRIMARY KEY (stagione, giornata)
     )""",
+    # Punti presi dalle classifiche del gruppo: dove ci sono, valgono più del conteggio dell'app
+    """CREATE TABLE IF NOT EXISTS punti_ufficiali (
+        stagione TEXT NOT NULL,
+        giornata INTEGER NOT NULL,
+        squadra_chiave TEXT NOT NULL,
+        squadra TEXT NOT NULL,
+        punti INTEGER NOT NULL,
+        PRIMARY KEY (stagione, giornata, squadra_chiave)
+    )""",
     "CREATE TABLE IF NOT EXISTS impostazioni (nome TEXT PRIMARY KEY, valore TEXT)",
 ]
 
@@ -161,6 +170,36 @@ def modifica_schedina(id_: int, squadra: str, partite: list[dict]) -> None:
 def elimina_schedina(id_: int) -> None:
     with db() as con:
         con.execute("DELETE FROM schedine WHERE id=?", (id_,))
+
+
+def schedine_stagione(stagione) -> list[dict]:
+    with db() as con:
+        return [_schedina(r) for r in con.execute(f"SELECT {CAMPI} FROM schedine WHERE stagione=?", (stagione,))]
+
+
+def partite_stagione(stagione) -> dict[int, list[dict]]:
+    with db() as con:
+        return {r["giornata"]: json.loads(r["partite"]) for r in con.execute(
+            "SELECT giornata, partite FROM giornate WHERE stagione=?", (stagione,))}
+
+
+def salva_ufficiali(stagione, righe: list[tuple[int, str, int]]) -> None:
+    """righe: (giornata, squadra, punti)"""
+    with db() as con:
+        for n, squadra, punti in righe:
+            con.execute("""INSERT INTO punti_ufficiali (stagione, giornata, squadra_chiave, squadra, punti) VALUES (?,?,?,?,?)
+                           ON CONFLICT (stagione, giornata, squadra_chiave) DO UPDATE SET
+                             squadra=excluded.squadra, punti=excluded.punti""",
+                        (stagione, n, squadra.lower(), squadra, punti))
+
+
+def ufficiali(stagione) -> dict[int, dict[str, dict]]:
+    """{giornata: {squadra_chiave: {"squadra", "punti"}}}"""
+    esito: dict[int, dict[str, dict]] = {}
+    with db() as con:
+        for r in con.execute("SELECT giornata, squadra_chiave, squadra, punti FROM punti_ufficiali WHERE stagione=?", (stagione,)):
+            esito.setdefault(r["giornata"], {})[r["squadra_chiave"]] = {"squadra": r["squadra"], "punti": r["punti"]}
+    return esito
 
 
 def squadre() -> list[str]:

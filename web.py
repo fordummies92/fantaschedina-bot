@@ -166,6 +166,7 @@ def componi_live(stagione: str, n: int, avvisi: list[str] | None = None) -> dict
     per_chiave = {p["chiave"]: p for p in partite}
     mia = archivio.mia_squadra()
 
+    ufficiali = archivio.ufficiali(stagione).get(n, {})
     squadre = []
     for s in archivio.schedine(stagione, n):
         pronostici = []
@@ -174,7 +175,9 @@ def componi_live(stagione: str, n: int, avvisi: list[str] | None = None) -> dict
             pronostici.append({**p, "indice": i, "chiave": k,
                                "esito": live.stato_pronostico(p["pronostico"], per_chiave.get(k))})
         conta = lambda *stati: sum(p["esito"] in stati for p in pronostici)
-        prese = conta("presa")
+        valore = lambda *stati: sum(live.punti(p["pronostico"]) for p in pronostici if p["esito"] in stati)
+        prese = valore("presa")
+        ufficiale = ufficiali.pop(s["squadra"].lower(), None)
         squadre.append({
             "id": s["id"],
             "squadra": s["squadra"],
@@ -183,17 +186,51 @@ def componi_live(stagione: str, n: int, avvisi: list[str] | None = None) -> dict
             "caricata": s["caricata"],
             "pronostici": pronostici,
             "prese": prese,
-            "ora": prese + conta("in_presa"),
-            "massimo": prese + conta("in_presa", "in_persa", "attesa", "rinviata"),
+            "ora": prese + valore("in_presa"),
+            "massimo": prese + valore("in_presa", "in_persa", "attesa", "rinviata"),
+            "contati": prese,
             "mia": bool(mia) and s["squadra"].lower() == mia.lower(),
             "da_controllare": len(pronostici) != 10 or not quota_torna(s)
                               or conta("illeggibile", "non_trovata") > 0,
         })
-    # Stessa regola di prima: più prese, poi quota più alta
+        if ufficiale:
+            squadre[-1].update(prese=ufficiale["punti"], ora=ufficiale["punti"], massimo=ufficiale["punti"], ufficiale=True)
+    # Chi ha solo il punteggio ufficiale: la schedina è andata persa
+    for u in ufficiali.values():
+        squadre.append({"id": None, "squadra": u["squadra"], "quota_totale": None, "pronostici": [],
+                        "prese": u["punti"], "ora": u["punti"], "massimo": u["punti"], "contati": None, "ufficiale": True,
+                        "mia": bool(mia) and u["squadra"].lower() == mia.lower(), "da_controllare": False})
+    # Più punti, poi quota più alta
     squadre.sort(key=lambda s: (-s["ora"], -s["prese"], -(s["quota_totale"] or 0)))
     return {"stagione": stagione, "giornata": n, "aggiornata": g["aggiornata"],
             "partite": partite, "squadre": squadre, "avvisi": avvisi or [],
             "giornate": archivio.giornate_con_schedine()}
+
+
+def componi_generale(stagione: str) -> dict:
+    """Punti di ogni squadra giornata per giornata: ufficiali dove ci sono, altrimenti contati dall'app."""
+    partite = {n: {p["chiave"]: p for p in ps} for n, ps in archivio.partite_stagione(stagione).items()}
+    nomi, tabella = {}, {}
+    for s in archivio.schedine_stagione(stagione):
+        k, n = s["squadra"].lower(), s["giornata"]
+        nomi[k] = s["squadra"]
+        tabella.setdefault(k, {})[n] = sum(
+            live.punti(p["pronostico"]) for p in s["partite"]
+            if live.stato_pronostico(p["pronostico"], partite.get(n, {}).get(live.chiave(p["casa"], p["trasferta"])))
+            in ("presa", "in_presa"))
+    for n, righe in archivio.ufficiali(stagione).items():
+        for k, u in righe.items():
+            nomi.setdefault(k, u["squadra"])
+            tabella.setdefault(k, {})[n] = u["punti"]
+    giornate = sorted({n for per in tabella.values() for n in per})
+    mia = (archivio.mia_squadra() or "").lower()
+    squadre = [{"squadra": nomi[k], "punti": [per.get(n) for n in giornate], "totale": sum(per.values()), "mia": k == mia}
+               for k, per in tabella.items()]
+    squadre.sort(key=lambda s: (-s["totale"], s["squadra"].lower()))
+    for i, s in enumerate(squadre):  # a pari punti, stessa posizione
+        s["posizione"] = squadre[i - 1]["posizione"] if i and squadre[i - 1]["totale"] == s["totale"] else i + 1
+    aperte = [n for n in giornate if any(p["stato"] in ("attesa", "in_corso", "rinviata") for p in partite.get(n, {}).values())]
+    return {"stagione": stagione, "giornate": giornate, "aperte": aperte, "squadre": squadre}
 
 
 @app.route("/")
@@ -210,6 +247,11 @@ def leggi_live():
             return jsonify({"giornate": [], "squadre": [], "partite": []})
         stagione, n = ultime[0]["stagione"], ultime[0]["giornata"]
     return jsonify(componi_live(stagione, n))
+
+
+@app.get("/api/generale")
+def leggi_generale():
+    return jsonify(componi_generale(request.args["stagione"]))
 
 
 @app.post("/api/aggiorna")

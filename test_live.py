@@ -113,7 +113,7 @@ class Lettura(unittest.TestCase):
 class Api(unittest.TestCase):
     def setUp(self):
         with archivio.db() as con:
-            for tabella in ("schedine", "giornate"):
+            for tabella in ("schedine", "giornate", "punti_ufficiali"):
                 con.execute(f"DELETE FROM {tabella}")
             con.execute("DELETE FROM impostazioni WHERE nome <> 'segreto'")
         archivio.salva_giornata("2026-2027", 16, [gara("in_corso", 1, 0)], "2026-12-20T14:30:00Z")
@@ -148,6 +148,22 @@ class Api(unittest.TestCase):
         import io
         r = self.c.post("/api/schedine", data={"foto": (io.BytesIO(b"ciao"), "a.txt")})
         self.assertEqual(r.status_code, 422)
+
+    def test_risultato_esatto_vale_tre(self):
+        self.salva("alfa", "1:0", 8.0); self.salva("beta", "1", 2.0)
+        d = self.c.get("/api/live").get_json()
+        self.assertEqual([(s["squadra"], s["ora"], s["massimo"]) for s in d["squadre"]], [("alfa", 3, 3), ("beta", 1, 1)])
+
+    def test_ufficiali_e_generale(self):
+        self.salva("alfa", "2", 5.0); self.salva("beta", "1", 2.0)
+        archivio.salva_ufficiali("2026-2027", [(15, "Alfa", 6), (15, "beta", 6), (15, "Persa", 4), (16, "ALFA", 2), (16, "Persa", 1)])
+        d = self.c.get("/api/live").get_json()
+        self.assertEqual([(s["squadra"], s["ora"], s["contati"], bool(s["id"])) for s in d["squadre"]],
+                         [("alfa", 2, 0, True), ("Persa", 1, None, False), ("beta", 1, 0, True)])
+        g = self.c.get("/api/generale?stagione=2026-2027").get_json()
+        self.assertEqual((g["giornate"], g["aperte"]), ([15, 16], [16]))
+        self.assertEqual([(s["posizione"], s["squadra"], s["punti"], s["totale"]) for s in g["squadre"]],
+                         [(1, "alfa", [6, 2], 8), (2, "beta", [6, 1], 7), (3, "Persa", [4, 1], 5)])
 
     def test_nome_squadra(self):
         self.salva("fcdanny", "1", 2.0); self.salva("Scio92", "1", 2.0)

@@ -50,8 +50,8 @@
   thead th { font-weight: 500; font-size: 12px; color: var(--muted); vertical-align: bottom; padding-top: 10px; }
   .fissa { position: sticky; left: 0; z-index: 1; background: var(--card); text-align: left; padding-left: 14px; border-right: 1px solid var(--border); }
   tbody .fissa { font-weight: 600; }
-  tbody tr { cursor: pointer; }
-  tbody tr:hover > * { background: var(--mia); }
+  tbody tr[data-id] { cursor: pointer; }
+  tbody tr[data-id]:hover > * { background: var(--mia); }
   tr.mia > * { background: var(--mia); }
   .pos { display: inline-block; width: 22px; color: var(--muted); font-weight: 400; }
   .tu { font-size: 11px; font-weight: 600; color: #fff; background: var(--accent); border-radius: 4px; padding: 1px 5px; margin-left: 5px; }
@@ -102,6 +102,10 @@
     <h2>Nessuna schedina salvata</h2>
     <div class="nota">Trascina qui le foto, anche tutte insieme. Nome della squadra e giornata li leggo dalla schedina.</div>
   </div>
+  <div id="generale" hidden>
+    <div class="scorri"><table><thead id="testaGen"></thead><tbody id="corpoGen"></tbody></table></div>
+    <p id="notaGen" class="nota"></p>
+  </div>
   <div id="live" hidden>
     <div class="scorri"><table><thead id="testa"></thead><tbody id="corpo"></tbody></table></div>
     <div class="legenda nota">
@@ -109,7 +113,7 @@
       <span><span class="p persa">✗ 1</span> persa</span>
       <span><span class="p in_presa">✓ 1</span> in corso, ora presa</span>
       <span><span class="p in_persa">✗ 1</span> in corso, ora persa</span>
-      <span>A parità di prese conta la quota più alta. Clicca una squadra per foto e correzioni.</span>
+      <span>Ogni presa vale 1 punto, il risultato esatto 3. A pari punti conta la quota più alta. * = punteggio della classifica ufficiale. Clicca una squadra per foto e correzioni.</span>
     </div>
   </div>
 </main>
@@ -122,7 +126,7 @@ const CONCORRENZA = 3;
 const SEGNO = { presa: "✓ ", in_presa: "✓ ", persa: "✗ ", in_persa: "✗ ", illeggibile: "? ", non_trovata: "? " };
 const NOME = { presa: "presa", persa: "persa", in_presa: "in corso, ora presa", in_persa: "in corso, ora persa",
   attesa: "da giocare", rinviata: "rinviata", illeggibile: "pronostico non letto", non_trovata: "partita non trovata" };
-let dati = null;
+let dati = null, generale = false;
 
 async function api(url, metodo = "GET", corpo) {
   const opz = { method: metodo };
@@ -152,28 +156,30 @@ function statoGara(p) {
 }
 
 function mostra(d) {
-  dati = d;
+  dati = d; generale = false; $("generale").hidden = true;
   const ci = d.squadre.length > 0;
   $("vuoto").hidden = d.giornate.length > 0;
   $("live").hidden = $("aggiorna").hidden = !ci;
   $("giornate").hidden = !d.giornate.length;
-  $("giornate").innerHTML = d.giornate.map(g => `<option value="${esc(g.stagione)}|${g.giornata}" ${g.stagione === d.stagione && g.giornata === d.giornata ? "selected" : ""}>Giornata ${g.giornata} · ${esc(g.stagione)}</option>`).join("");
+  $("giornate").innerHTML = '<option value="generale">Classifica generale</option>' + d.giornate.map(g => `<option value="${esc(g.stagione)}|${g.giornata}" ${g.stagione === d.stagione && g.giornata === d.giornata ? "selected" : ""}>Giornata ${g.giornata} · ${esc(g.stagione)}</option>`).join("");
   $("quando").textContent = !ci ? "" : d.aggiornata
     ? "Aggiornata " + new Date(d.aggiornata).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
     : "Risultati non ancora aggiornati";
   if (!ci) return;
   const mia = d.squadre.find(s => s.mia);
-  $("testa").innerHTML = `<tr><th class="fissa" scope="col">Squadra</th><th scope="col">Prese ora</th><th scope="col">Max</th>${mia ? '<th scope="col">Vs te</th>' : ""}${
+  $("testa").innerHTML = `<tr><th class="fissa" scope="col">Squadra</th><th scope="col">Punti ora</th><th scope="col">Max</th>${mia ? '<th scope="col">Vs te</th>' : ""}${
     d.partite.map(p => `<th class="gara" scope="col" title="${esc(p.casa)} - ${esc(p.trasferta)}">${esc(p.casa.slice(0, 3).toUpperCase())}-${esc(p.trasferta.slice(0, 3).toUpperCase())}<b>${p.gol_casa ?? "–"}${p.gol_casa == null ? "" : `-${p.gol_trasferta}`}</b>${statoGara(p)}</th>`).join("")
   }<th scope="col">Quota</th></tr>`;
   $("corpo").innerHTML = d.squadre.map((s, i) => {
     const per = Object.fromEntries(s.pronostici.map(p => [p.chiave, p]));
     const diff = mia ? s.ora - mia.ora : 0;
-    return `<tr data-id="${s.id}" tabindex="0" class="${s.mia ? "mia" : ""}">
+    const uff = s.ufficiale && s.contati !== s.ora;
+    const nota = s.contati === null ? "Schedina persa: punteggio dalla classifica ufficiale" : `Classifica ufficiale: l'app ne conta ${s.contati}`;
+    return `<tr ${s.id ? `data-id="${s.id}" tabindex="0"` : ""} class="${s.mia ? "mia" : ""}">
       <th class="fissa" scope="row"><span class="pos">${i + 1}</span>${esc(s.squadra)}${s.mia ? '<span class="tu">TU</span>' : ""}${s.da_controllare ? ' <span class="avviso" title="Lettura da controllare">⚠</span>' : ""}</th>
-      <td class="punti">${s.ora}</td><td>${s.massimo}</td>${mia ? `<td>${s.mia ? "" : diff > 0 ? "+" + diff : diff === 0 ? "=" : "−" + -diff}</td>` : ""}
+      <td class="punti">${s.ora}${uff ? `<abbr title="${nota}" style="text-decoration:none">*</abbr>` : ""}</td><td>${s.massimo}</td>${mia ? `<td>${s.mia ? "" : diff > 0 ? "+" + diff : diff === 0 ? "=" : "−" + -diff}</td>` : ""}
       ${d.partite.map(g => { const p = per[g.chiave]; return p ? `<td><span class="p ${p.esito}" title="${esc(p.pronostico)}: ${NOME[p.esito]}">${SEGNO[p.esito] || ""}${corto(p.pronostico)}</span></td>` : "<td>–</td>"; }).join("")}
-      <td>${esc(s.quota_totale ?? "?")}</td></tr>`;
+      <td>${esc(s.quota_totale ?? "–")}</td></tr>`;
   }).join("");
 }
 
@@ -181,6 +187,23 @@ async function apri(stagione, giornata) {
   const q = stagione ? `?stagione=${encodeURIComponent(stagione)}&giornata=${giornata}` : "";
   mostra(await api("/api/live" + q));
   if (dati.squadre.length && !dati.aggiornata) await aggiorna();
+}
+
+async function apriGenerale() {
+  const g = await api(`/api/generale?stagione=${encodeURIComponent(dati.stagione)}`);
+  generale = true;
+  $("live").hidden = $("aggiorna").hidden = true; $("generale").hidden = false;
+  $("giornate").value = "generale"; $("quando").textContent = `Stagione ${g.stagione}`;
+  $("testaGen").innerHTML = `<tr><th class="fissa" scope="col">Squadra</th><th scope="col">Totale</th>${g.giornate.map(n => `<th scope="col">${n}ª${g.aperte.includes(n) ? "<br>in corso" : ""}</th>`).join("")}</tr>`;
+  $("corpoGen").innerHTML = g.squadre.map(s => `<tr class="${s.mia ? "mia" : ""}"><th class="fissa" scope="row"><span class="pos">${s.posizione}</span>${esc(s.squadra)}${s.mia ? '<span class="tu">TU</span>' : ""}</th>
+    <td class="punti">${s.totale}</td>${s.punti.map(p => `<td>${p ?? "–"}</td>`).join("")}</tr>`).join("");
+  $("notaGen").textContent = g.aperte.length ? `La giornata ${g.aperte.join(", ")} non è finita: i punti possono ancora cambiare.` : "";
+}
+
+async function ricarica() {
+  if (!generale) return apri(dati.stagione, dati.giornata);
+  dati = await api(`/api/live?stagione=${encodeURIComponent(dati.stagione)}&giornata=${dati.giornata}`);
+  await apriGenerale();
 }
 
 async function aggiorna() {
@@ -261,10 +284,10 @@ function dettaglio(id) {
   });
   dlg.showModal();
 }
-$("corpo").addEventListener("click", e => { const r = e.target.closest("tr"); if (r) dettaglio(+r.dataset.id); });
-$("corpo").addEventListener("keydown", e => { if (e.key === "Enter") dettaglio(+e.target.closest("tr").dataset.id); });
+$("corpo").addEventListener("click", e => { const r = e.target.closest("tr"); if (r?.dataset.id) dettaglio(+r.dataset.id); });
+$("corpo").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("tr").dataset.id) dettaglio(+e.target.closest("tr").dataset.id); });
 $("aggiorna").addEventListener("click", aggiorna);
-$("giornate").addEventListener("change", e => { const [s, g] = e.target.value.split("|"); messaggio(); apri(s, g).catch(x => messaggio(x.message)); });
+$("giornate").addEventListener("change", e => { if (e.target.value === "generale") { messaggio(); return apriGenerale().catch(x => messaggio(x.message)); } const [s, g] = e.target.value.split("|"); messaggio(); apri(s, g).catch(x => messaggio(x.message)); });
 
 // ---- foto in arrivo da Telegram: mostra quante ne mancano e aggiorna la tabella man mano
 let codaPrima = 0, contePrima = null;
@@ -277,7 +300,7 @@ async function controllaCoda() {
     $("telegram").href = t.link; $("telegram").hidden = t.collegato;
     const n = t.in_coda;
     if (n && !codaPrima) contePrima = conte();
-    if (n !== codaPrima && dati && !$("dettaglio").open && !$("aggiorna").disabled) await apri(dati.stagione, dati.giornata);
+    if (n !== codaPrima && dati && !$("dettaglio").open && !$("aggiorna").disabled) await ricarica();
     if (n) {
       attesa = 4000;
       $("coda").textContent = `${n === 1 ? "1 messaggio" : n + " messaggi"} in arrivo da Telegram: li leggo uno alla volta…`;
