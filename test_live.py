@@ -164,6 +164,7 @@ class Api(unittest.TestCase):
         self.assertEqual((g["giornate"], g["aperte"]), ([15, 16], [16]))
         self.assertEqual([(s["posizione"], s["squadra"], s["punti"], s["totale"]) for s in g["squadre"]],
                          [(1, "alfa", [6, 2], 8), (2, "beta", [6, 1], 7), (3, "Persa", [4, 1], 5)])
+        self.assertEqual([(s["live"], s["movimento"]) for s in g["squadre"]], [(2, 0), (1, -1), (1, 0)])
 
     def test_nome_squadra(self):
         self.salva("fcdanny", "1", 2.0); self.salva("Scio92", "1", 2.0)

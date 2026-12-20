@@ -223,13 +223,19 @@ def componi_generale(stagione: str) -> dict:
             nomi.setdefault(k, u["squadra"])
             tabella.setdefault(k, {})[n] = u["punti"]
     giornate = sorted({n for per in tabella.values() for n in per})
-    mia = (archivio.mia_squadra() or "").lower()
-    squadre = [{"squadra": nomi[k], "punti": [per.get(n) for n in giornate], "totale": sum(per.values()), "mia": k == mia}
-               for k, per in tabella.items()]
-    squadre.sort(key=lambda s: (-s["totale"], s["squadra"].lower()))
-    for i, s in enumerate(squadre):  # a pari punti, stessa posizione
-        s["posizione"] = squadre[i - 1]["posizione"] if i and squadre[i - 1]["totale"] == s["totale"] else i + 1
     aperte = [n for n in giornate if any(p["stato"] in ("attesa", "in_corso", "rinviata") for p in partite.get(n, {}).values())]
+    mia = (archivio.mia_squadra() or "").lower()
+    squadre = []
+    for k, per in tabella.items():
+        totale, adesso = sum(per.values()), sum(per.get(n, 0) for n in aperte)
+        squadre.append({"squadra": nomi[k], "punti": [per.get(n) for n in giornate], "totale": totale,
+                        "live": adesso, "prima": totale - adesso, "mia": k == mia})
+    # A pari punti, stessa posizione. "movimento": posti guadagnati (o persi) con la giornata in corso
+    posto = lambda s, campo: 1 + sum(a[campo] > s[campo] for a in squadre)
+    for s in squadre:
+        s["posizione"] = posto(s, "totale")
+        s["movimento"] = posto(s, "prima") - s["posizione"]
+    squadre.sort(key=lambda s: (-s["totale"], -s["live"], s["squadra"].lower()))
     return {"stagione": stagione, "giornate": giornate, "aperte": aperte, "squadre": squadre}
 
 

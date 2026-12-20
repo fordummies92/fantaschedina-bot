@@ -58,6 +58,8 @@
   .gara b { display: block; font-size: 16px; color: var(--text); }
   .gara .live { color: var(--live); font-weight: 600; }
   .punti { font-size: 20px; font-weight: 700; }
+  .su { color: var(--ok); } .giu { color: var(--ko); }
+  .mov { font-size: 12px; font-weight: 600; margin-left: 6px; }
   .p { display: inline-block; min-width: 52px; text-align: center; padding: 5px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1.5px solid transparent; }
   .p.presa { background: var(--ok-bg); color: var(--ok); }
   .p.persa { background: var(--ko-bg); color: var(--ko); }
@@ -126,7 +128,7 @@ const CONCORRENZA = 3;
 const SEGNO = { illeggibile: "? ", non_trovata: "? " }; // presa e persa: basta il colore
 const NOME = { presa: "presa", persa: "persa", in_presa: "in corso, ora presa", in_persa: "in corso, ora persa",
   attesa: "da giocare", rinviata: "rinviata", illeggibile: "pronostico non letto", non_trovata: "partita non trovata" };
-let dati = null, generale = false;
+let dati = null, generale = false, aperte = [];
 
 async function api(url, metodo = "GET", corpo) {
   const opz = { method: metodo };
@@ -191,13 +193,14 @@ async function apri(stagione, giornata) {
 
 async function apriGenerale() {
   const g = await api(`/api/generale?stagione=${encodeURIComponent(dati.stagione)}`);
-  generale = true;
-  $("live").hidden = $("aggiorna").hidden = true; $("generale").hidden = false;
-  $("giornate").value = "generale"; $("quando").textContent = `Stagione ${g.stagione}`;
-  $("testaGen").innerHTML = `<tr><th class="fissa" scope="col">Squadra</th><th scope="col">Totale</th>${g.giornate.map(n => `<th scope="col">${n}ª${g.aperte.includes(n) ? "<br>in corso" : ""}</th>`).join("")}</tr>`;
-  $("corpoGen").innerHTML = g.squadre.map(s => `<tr class="${s.mia ? "mia" : ""}"><th class="fissa" scope="row"><span class="pos">${s.posizione}</span>${esc(s.squadra)}${s.mia ? '<span class="tu">TU</span>' : ""}</th>
-    <td class="punti">${s.totale}</td>${s.punti.map(p => `<td>${p ?? "–"}</td>`).join("")}</tr>`).join("");
-  $("notaGen").textContent = g.aperte.length ? `La giornata ${g.aperte.join(", ")} non è finita: i punti possono ancora cambiare.` : "";
+  generale = true; aperte = g.aperte;
+  $("live").hidden = true; $("generale").hidden = false; $("aggiorna").hidden = !aperte.length;
+  $("giornate").value = "generale"; $("quando").textContent = aperte.length && aperte.includes(dati.giornata) && dati.aggiornata
+    ? "Live, aggiornata " + new Date(dati.aggiornata).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : `Stagione ${g.stagione}`;
+  $("testaGen").innerHTML = `<tr><th class="fissa" scope="col">Squadra</th><th scope="col">Totale</th>${aperte.length ? `<th scope="col">Live ${aperte.join(", ")}ª</th>` : ""}${g.giornate.map(n => `<th scope="col">${n}ª${g.aperte.includes(n) ? "<br>in corso" : ""}</th>`).join("")}</tr>`;
+  $("corpoGen").innerHTML = g.squadre.map(s => `<tr class="${s.mia ? "mia" : ""}"><th class="fissa" scope="row"><span class="pos">${s.posizione}</span>${esc(s.squadra)}${s.mia ? '<span class="tu">TU</span>' : ""}${!s.movimento ? "" : s.movimento > 0 ? `<span class="mov su" title="Posizioni guadagnate">▲${s.movimento}</span>` : `<span class="mov giu" title="Posizioni perse">▼${-s.movimento}</span>`}</th>
+    <td class="punti">${s.totale}</td>${aperte.length ? `<td><b>+${s.live}</b></td>` : ""}${s.punti.map(p => `<td>${p ?? "–"}</td>`).join("")}</tr>`).join("");
+  $("notaGen").textContent = g.aperte.length ? `La giornata ${g.aperte.join(", ")} non è finita: i punti possono ancora cambiare. ▲ e ▼ sono le posizioni guadagnate o perse rispetto alla classifica prima di questa giornata.` : "";
 }
 
 async function ricarica() {
@@ -211,8 +214,12 @@ async function aggiorna() {
   if (b.disabled) return;
   b.disabled = true; b.textContent = "Aggiorno…"; messaggio();
   try {
-    const d = await api("/api/aggiorna", "POST", { stagione: dati.stagione, giornata: dati.giornata });
-    mostra(d); messaggio(d.avvisi.join(" "));
+    const inGenerale = generale;
+    let d;
+    for (const giornata of inGenerale ? aperte : [dati.giornata])
+      d = await api("/api/aggiorna", "POST", { stagione: dati.stagione, giornata });
+    if (inGenerale) { dati = d; await apriGenerale(); } else mostra(d);
+    messaggio(d.avvisi.join(" "));
   } catch (e) { messaggio(e.message); }
   b.disabled = false; b.textContent = "Aggiorna risultati";
 }
