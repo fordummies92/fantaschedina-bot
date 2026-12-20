@@ -58,7 +58,7 @@
   .gara b { display: block; font-size: 16px; color: var(--text); }
   .gara .live { color: var(--live); font-weight: 600; }
   .punti { font-size: 20px; font-weight: 700; }
-  .p { display: inline-block; min-width: 52px; padding: 5px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1.5px solid transparent; }
+  .p { display: inline-block; min-width: 52px; text-align: center; padding: 5px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1.5px solid transparent; }
   .p.presa { background: var(--ok-bg); color: var(--ok); }
   .p.persa { background: var(--ko-bg); color: var(--ko); }
   .p.in_presa { color: var(--ok); border: 1.5px dashed currentColor; }
@@ -109,10 +109,10 @@
   <div id="live" hidden>
     <div class="scorri"><table><thead id="testa"></thead><tbody id="corpo"></tbody></table></div>
     <div class="legenda nota">
-      <span><span class="p presa">✓ 1</span> presa</span>
-      <span><span class="p persa">✗ 1</span> persa</span>
-      <span><span class="p in_presa">✓ 1</span> in corso, ora presa</span>
-      <span><span class="p in_persa">✗ 1</span> in corso, ora persa</span>
+      <span><span class="p presa">1X</span> presa</span>
+      <span><span class="p persa">1X</span> persa</span>
+      <span><span class="p in_presa">1X</span> in corso, ora presa</span>
+      <span><span class="p in_persa">1X</span> in corso, ora persa</span>
       <span>Ogni presa vale 1 punto, il risultato esatto 3. A pari punti conta la quota più alta. * = punteggio della classifica ufficiale. Clicca una squadra per foto e correzioni.</span>
     </div>
   </div>
@@ -123,7 +123,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CONCORRENZA = 3;
-const SEGNO = { presa: "✓ ", in_presa: "✓ ", persa: "✗ ", in_persa: "✗ ", illeggibile: "? ", non_trovata: "? " };
+const SEGNO = { illeggibile: "? ", non_trovata: "? " }; // presa e persa: basta il colore
 const NOME = { presa: "presa", persa: "persa", in_presa: "in corso, ora presa", in_persa: "in corso, ora persa",
   attesa: "da giocare", rinviata: "rinviata", illeggibile: "pronostico non letto", non_trovata: "partita non trovata" };
 let dati = null, generale = false;
