@@ -1,63 +1,58 @@
-# Fantaschedina Bot 🤖⚽
+# Fantaschedina Live ⚽
 
-A Telegram bot that manages the **Fantaschedina** prediction game for Serie A. It reads betting-slip photos, fetches the real match results, and tells you how many predictions were correct.
+A live matchday table for the **Fantaschedina** prediction game on Serie A. It saves every team's ticket and, when you press a button, compares all the picks with the scores at that moment.
 
 ## How it works
 
-1. Send a **photo of your betting slip** to the bot on Telegram
-2. The bot reads the predictions using AI (Gemini)
-3. It fetches the real Serie A results via API
-4. It replies with a match-by-match comparison, the number of correct picks, and the odds
-
-## Example output
-
-```
-📋 FANTASCHEDINA Serie A — Matchday 29
-👤 fcpollice
-
-✅ Torino - Parma  (13/03/2026 20:45)
-   Prediction: 1X  →  Result: 0-0
-❌ Inter - Atalanta  (14/03/2026 15:00)
-   Prediction: 1  →  Result: 1-2
-
-━━━━━━━━━━━━━━━━━━━━━━
-🎯 Correct picks: 7/10 played
-💰 Slip odds: 383.93
-📊 Partial odds (correct picks only): 12.45
-```
-
-## Required environment variables
-
-| Variable | Description |
-|---|---|
-| `TELEGRAM_TOKEN` | Bot token from @BotFather |
-| `GEMINI_API_KEY` | Free API key from aistudio.google.com |
-| `FOOTBALL_DATA_TOKEN` | Free API key from football-data.org |
+1. **Send the ticket photos**: forward them to the Telegram bot, or upload them on the page. Team name and matchday are read from the ticket. There is one ticket per team per matchday; a new one replaces the old one.
+2. **Press "Aggiorna risultati"** whenever you want to fetch the current scores.
+3. **Read the table**: solid colours are decided picks; dashed ones belong to matches in progress and can still change. Click a team to see its photo, fix a misread pick, rename it, or mark it as yours.
 
 ## Run locally
 
 ```bash
-pip3 install -r requirements.txt
-python3 bot.py
+brew install tesseract tesseract-lang
 ```
 
-### Local web page
-
-Upload ticket photos in the browser instead of Telegram: tickets on the left, results on the right, plus a leaderboard when you upload more than one.
+```bash
+pip3 install -r requirements.txt
+```
 
 ```bash
 python3 web.py
 ```
 
-Then open http://localhost:5050. Only `GROQ_API_KEY` is needed.
+Then open http://localhost:5055. No keys are needed: tickets are saved in `data/`. The Telegram bot only works online.
 
-## Deployment
+## Put it online for free
 
-Deployed on [Render](https://render.com).
+1. **Database**: create a project on [neon.com](https://neon.com) in the Frankfurt region and copy the connection string.
+2. **App**: on [render.com](https://render.com) choose *New → Blueprint*, pick this repository and fill in the values below. `render.yaml` does the rest.
+3. **Telegram**: open the page, log in and tap *Collega Telegram*, then *Start*. From then on only your chat can send tickets.
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | Neon connection string |
+| `APP_PASSWORD` | Password for the page, chosen by you |
+| `TELEGRAM_TOKEN` | Bot token from @BotFather |
+| `GROQ_API_KEY` | Optional: backup reader when OCR fails (the photo is sent to Groq) |
+
+Render's free plan sleeps after 15 minutes without visits: the first visit then takes about a minute. Tickets are safe, because they live in the database.
+
+Never run an older copy of the bot with the same token: the two would fight over the messages.
+
+## Tests
+
+```bash
+python3 -m unittest test_live
+```
+
+Set `TEST_DATABASE_URL` to run them on an empty Postgres database too.
 
 ## Tech stack
 
-- **Bot framework** — python-telegram-bot
-- **AI parsing** — Google Gemini (vision)
-- **Match data** — football-data.org API
-- **Hosting** — Render
+- **Web**: Flask, gunicorn
+- **Ticket reading**: Tesseract OCR, with Groq vision as a backup
+- **Match data**: TheSportsDB (calendar and final scores), ESPN (live scores)
+- **Storage**: SQLite locally, Neon Postgres online
+- **Hosting**: Render

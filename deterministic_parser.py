@@ -12,14 +12,16 @@ from PIL import Image, ImageEnhance, ImageOps
 
 logger = logging.getLogger(__name__)
 
-# Mercati noti, ordinati dal più lungo al più corto per evitare falsi match
+# Mercati noti, i combinati per primi. Gli spazi attorno al "+" vanno e vengono nell'OCR.
 KNOWN_MARKETS = [
-    "DC + Over/Under",
-    "DC + Multigoal",
-    "GG/NG",
-    "O/U FT",
-    "1X2",
-    "DC",
+    (re.compile(r"(DC|1X2)\s*\+\s*OVER\s*/\s*UNDER", re.I), r"{} + Over/Under"),
+    (re.compile(r"(DC|1X2)\s*\+\s*MULTIGOAL", re.I), r"{} + Multigoal"),
+    (re.compile(r"(DC|1X2)\s*\+\s*GG\s*/\s*NG", re.I), r"{} + GG/NG"),
+    (re.compile(r"GG\s*/\s*NG", re.I), "GG/NG"),
+    (re.compile(r"O/U\s*FT", re.I), "O/U FT"),
+    (re.compile(r"MULTIGOAL", re.I), "Multigoal"),
+    (re.compile(r"1X2", re.I), "1X2"),
+    (re.compile(r"DC", re.I), "DC"),
 ]
 
 # Data evento: DD/MM/YY HH:MM (senza secondi — distingue dall'header DATA)
@@ -67,16 +69,17 @@ def parse_market_line(line: str):
         return None
     rest = line[: quota_m.start()].strip()
 
-    # Match mercato (dal più lungo al più corto)
-    for market in KNOWN_MARKETS:
-        if rest.upper().startswith(market.upper()):
-            prediction = rest[len(market):].strip()
+    for regex, nome in KNOWN_MARKETS:
+        m = regex.match(rest)
+        if m:
+            market = nome.format(m.group(1).upper()) if m.groups() else nome
             # Normalizza parentesi graffe lette da Tesseract come }
-            prediction = prediction.replace("{", "(").replace("}", ")")
-            # Rimuovi spazi dentro le parentesi: "( 4.5 )" → "(4.5)"
-            prediction = re.sub(r"\(\s+", "(", prediction)
+            prediction = rest[m.end():].strip().replace("{", "(").replace("}", ")")
+            # "12+OVER( 2.5 )" → "12 + OVER (2.5)"
+            prediction = re.sub(r"\s*\+\s*", " + ", prediction)
+            prediction = re.sub(r"\s*\(\s*", " (", prediction)
             prediction = re.sub(r"\s+\)", ")", prediction)
-            return market, prediction, quota
+            return market, prediction.strip(), quota
 
     # Fallback: split per spazi multipli
     parts = re.split(r"\s{2,}", rest)

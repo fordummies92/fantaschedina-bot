@@ -3,289 +3,269 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fantaschedina</title>
+<title>Fantaschedina Live</title>
 <style>
   :root {
-    --bg: #f6f7f9;
-    --card: #ffffff;
-    --text: #1b1f24;
-    --muted: #667080;
-    --border: #e2e5ea;
-    --accent: #1f6feb;
-    --ok: #1a7f37;
-    --ok-bg: #e7f5ec;
-    --ko: #cf222e;
-    --ko-bg: #fdecee;
-    --wait: #9a6700;
-    --wait-bg: #fff6dd;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f1216;
-      --card: #171b21;
-      --text: #e6e9ee;
-      --muted: #8b95a5;
-      --border: #2a313b;
-      --accent: #4c8dff;
-      --ok: #4ac26b;
-      --ok-bg: #12261a;
-      --ko: #ff6b6b;
-      --ko-bg: #2c1517;
-      --wait: #e3b341;
-      --wait-bg: #2a2310;
-    }
+    color-scheme: light dark;
+    --bg: light-dark(#f5f6f4, #101412);
+    --card: light-dark(#ffffff, #181d1a);
+    --text: light-dark(#18201b, #e7ece8);
+    --muted: light-dark(#5d6961, #95a199);
+    --border: light-dark(#dde2de, #2b332e);
+    --accent: light-dark(#14633c, #2f8f5b);
+    --mia: light-dark(#eef5f0, #1d2721);
+    --ok: light-dark(#12652f, #6fd08c);   --ok-bg: light-dark(#d7efdd, #173a23);
+    --ko: light-dark(#a51d27, #ff9590);   --ko-bg: light-dark(#f9dcdd, #44191c);
+    --live: light-dark(#c0341d, #ff8a70);
+    --warn: light-dark(#7d5400, #e5bb58);
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  }
-  main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 20px; }
-
-  #drop {
-    display: block;
-    border: 2px dashed var(--border);
-    border-radius: 12px;
-    background: var(--card);
-    padding: 28px 16px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .15s, background .15s;
-  }
-  #drop.over { border-color: var(--accent); }
-  #drop strong { color: var(--accent); }
-  #drop input { display: none; }
-
-  #classifica { margin-top: 24px; }
-  #classifica:empty { display: none; }
-  .classifica-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .classifica-card h2 { font-size: 15px; margin: 0 0 8px; }
-  .classifica-card ol { margin: 0; padding-left: 22px; }
-  .classifica-card li { padding: 2px 0; }
-  .classifica-card .q { color: var(--muted); }
-
-  .head-cols {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 16px;
-    margin: 28px 0 8px;
-    color: var(--muted);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-  }
-  .riga {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-  .pane {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    min-width: 0;
-  }
-  .schedina img {
-    display: block;
-    width: 100%;
-    max-height: 520px;
-    object-fit: contain;
-    border-radius: 8px;
-    background: var(--bg);
-  }
-  .schedina .meta { margin-top: 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .schedina .nome { font-weight: 600; }
-  .schedina .file { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-
-  .risultati .titolo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-  .risultati .titolo h3 { margin: 0; font-size: 16px; }
-  .punteggio { font-size: 22px; font-weight: 700; }
-  .punteggio small { font-size: 13px; font-weight: 400; color: var(--muted); }
-
-  table { width: 100%; border-collapse: collapse; }
-  td { padding: 7px 6px; border-top: 1px solid var(--border); vertical-align: top; }
-  td.esito { width: 28px; text-align: center; }
-  td.partita .data { color: var(--muted); font-size: 12px; }
-  td.pron { white-space: nowrap; }
-  td.ris { text-align: right; white-space: nowrap; font-weight: 600; }
-  tr.ok td.esito { color: var(--ok); }
-  tr.ko td.esito { color: var(--ko); }
-  tr.wait td.esito, tr.nf td.esito { color: var(--wait); }
-  .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 13px; }
-  tr.ok .badge { background: var(--ok-bg); color: var(--ok); }
-  tr.ko .badge { background: var(--ko-bg); color: var(--ko); }
-  tr.wait .badge, tr.nf .badge { background: var(--wait-bg); color: var(--wait); }
-
-  .riepilogo { margin-top: 10px; color: var(--muted); font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; }
-  .riepilogo b { color: var(--text); }
-
-  .stato { color: var(--muted); padding: 24px 0; text-align: center; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 20px 16px 60px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  .spazio { flex: 1; }
+  button, select, input { font: inherit; color: inherit; }
+  button, select, .btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+  button:disabled { opacity: .6; cursor: default; }
+  button.primario { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.pericolo { color: var(--ko); }
+  :is(button, select, input, .btn, tr):focus-visible, .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .nota { color: var(--muted); font-size: 14px; }
+  .avviso { color: var(--warn); margin: 0 0 12px; }
   .errore { color: var(--ko); }
-  .spinner {
-    width: 22px; height: 22px; margin: 0 auto 10px;
-    border: 3px solid var(--border); border-top-color: var(--accent);
-    border-radius: 50%; animation: spin .8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
 
-  @media (max-width: 640px) {
-    .head-cols { display: none; }
-    .riga { grid-template-columns: 1fr; }
-    .schedina img { max-height: 320px; }
+  #vuoto { border: 2px dashed var(--border); border-radius: 12px; background: var(--card); padding: 56px 20px; text-align: center; }
+  #vuoto h2 { margin: 0 0 6px; font-size: 18px; }
+  body.trascina main { outline: 3px dashed var(--accent); outline-offset: -6px; border-radius: 12px; }
+  #caricamenti { list-style: none; margin: 0 0 14px; padding: 0; font-size: 14px; }
+  #caricamenti li { padding: 3px 0; }
+
+  .scorri { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 5px; text-align: center; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  thead th { font-weight: 500; font-size: 12px; color: var(--muted); vertical-align: bottom; padding-top: 10px; }
+  .fissa { position: sticky; left: 0; z-index: 1; background: var(--card); text-align: left; padding-left: 14px; border-right: 1px solid var(--border); }
+  tbody .fissa { font-weight: 600; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover > * { background: var(--mia); }
+  tr.mia > * { background: var(--mia); }
+  .pos { display: inline-block; width: 22px; color: var(--muted); font-weight: 400; }
+  .tu { font-size: 11px; font-weight: 600; color: #fff; background: var(--accent); border-radius: 4px; padding: 1px 5px; margin-left: 5px; }
+  .gara b { display: block; font-size: 16px; color: var(--text); }
+  .gara .live { color: var(--live); font-weight: 600; }
+  .punti { font-size: 20px; font-weight: 700; }
+  .p { display: inline-block; min-width: 52px; padding: 5px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1.5px solid transparent; }
+  .p.presa { background: var(--ok-bg); color: var(--ok); }
+  .p.persa { background: var(--ko-bg); color: var(--ko); }
+  .p.in_presa { color: var(--ok); border: 1.5px dashed currentColor; }
+  .p.in_persa { color: var(--ko); border: 1.5px dashed currentColor; }
+  .p.attesa, .p.rinviata { color: var(--muted); }
+  .p.illeggibile, .p.non_trovata { color: var(--warn); }
+  .legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; align-items: center; }
+
+  dialog { width: min(880px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--text); padding: 18px; }
+  dialog::backdrop { background: rgb(0 0 0 / .5); }
+  .dettaglio { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; }
+  .dettaglio img { width: 100%; border-radius: 8px; background: #fff; }
+  .dettaglio label.nome { display: block; margin-bottom: 10px; }
+  input[type=text] { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+  .rigap { display: grid; grid-template-columns: minmax(0, 1fr) 160px 92px; gap: 8px; align-items: center; padding: 4px 0; }
+  .azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  @media (max-width: 700px) {
+    .dettaglio { grid-template-columns: 1fr; }
+    .dettaglio img { max-height: 300px; object-fit: contain; order: 2; }
+    .rigap { grid-template-columns: minmax(0, 1fr) 120px 70px; }
+    header .primario { order: 5; width: 100%; min-height: 48px; }
+    .fissa { max-width: 150px; overflow: hidden; text-overflow: ellipsis; padding-left: 8px; }
   }
 </style>
 </head>
 <body>
 <main>
-  <h1>⚽ Fantaschedina Serie A</h1>
-  <p class="sub">Carica le foto delle schedine: a sinistra la schedina, a destra il confronto con i risultati reali.</p>
-
-  <label id="drop">
-    <input id="file" type="file" accept="image/*" multiple>
-    Trascina qui le foto oppure <strong>scegli i file</strong>
-    <div class="sub" style="margin:6px 0 0">Puoi caricarne più di una alla volta</div>
-  </label>
-
-  <div id="classifica"></div>
-
-  <div class="head-cols" id="headCols" hidden>
-    <div>Schedina</div>
-    <div>Risultati</div>
+  <header>
+    <h1>Fantaschedina Live</h1>
+    <select id="giornate" aria-label="Giornata" hidden></select>
+    <span id="quando" class="nota" role="status"></span>
+    <span class="spazio"></span>
+    <label class="btn">Carica schedine<input id="file" type="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px"></label>
+    <a id="telegram" class="btn" hidden>Collega Telegram</a>
+    <button id="aggiorna" class="primario" hidden>Aggiorna risultati</button>
+  </header>
+  <p id="messaggio" class="avviso" role="alert" hidden></p>
+  <ul id="caricamenti" aria-live="polite"></ul>
+  <div id="vuoto" hidden>
+    <h2>Nessuna schedina salvata</h2>
+    <div class="nota">Trascina qui le foto, anche tutte insieme. Nome della squadra e giornata li leggo dalla schedina.</div>
   </div>
-  <div id="lista"></div>
+  <div id="live" hidden>
+    <div class="scorri"><table><thead id="testa"></thead><tbody id="corpo"></tbody></table></div>
+    <div class="legenda nota">
+      <span><span class="p presa">✓ 1</span> presa</span>
+      <span><span class="p persa">✗ 1</span> persa</span>
+      <span><span class="p in_presa">✓ 1</span> in corso, ora presa</span>
+      <span><span class="p in_persa">✗ 1</span> in corso, ora persa</span>
+      <span>A parità di prese conta la quota più alta. Clicca una squadra per foto e correzioni.</span>
+    </div>
+  </div>
 </main>
+<dialog id="dettaglio"></dialog>
 
 <script>
-const CONCORRENZA = 2; // Groq free tier va in 429 facilmente
-const coda = [];
-let attivi = 0;
-const esiti = []; // per la classifica
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CONCORRENZA = 3;
+const SEGNO = { presa: "✓ ", in_presa: "✓ ", persa: "✗ ", in_persa: "✗ ", illeggibile: "? ", non_trovata: "? " };
+const NOME = { presa: "presa", persa: "persa", in_presa: "in corso, ora presa", in_persa: "in corso, ora persa",
+  attesa: "da giocare", rinviata: "rinviata", illeggibile: "pronostico non letto", non_trovata: "partita non trovata" };
+let dati = null;
 
-const drop = document.getElementById("drop");
-const input = document.getElementById("file");
-const lista = document.getElementById("lista");
-
-drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
-drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-drop.addEventListener("drop", e => {
-  e.preventDefault();
-  drop.classList.remove("over");
-  aggiungi(e.dataTransfer.files);
-});
-input.addEventListener("change", () => { aggiungi(input.files); input.value = ""; });
-
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function api(url, metodo = "GET", corpo) {
+  const opz = { method: metodo };
+  if (corpo instanceof FormData) opz.body = corpo;
+  else if (corpo) { opz.body = JSON.stringify(corpo); opz.headers = { "Content-Type": "application/json" }; }
+  let r;
+  try { r = await fetch(url, opz); } catch { throw new Error("L'app non risponde: controlla che web.py sia acceso."); }
+  if (r.status === 401) { location.href = "/accesso"; throw new Error("Devi rientrare con la password."); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.errore || `Errore ${r.status}`);
+  return d;
 }
 
+function messaggio(t) { $("messaggio").textContent = t || ""; $("messaggio").hidden = !t; }
+
+// "X2 + UNDER (4.5)" → "X2+U4.5"
+const corto = p => esc(p).replace(/OVER\s*\(?\s*([\d.,]+)\s*\)?/gi, "O$1").replace(/UNDER\s*\(?\s*([\d.,]+)\s*\)?/gi, "U$1")
+  .replace(/(?:MULTIGOAL\s*)?(\d+\s*-\s*\d+)\s*GOALS?/gi, "MG$1").replace(/\s*\+\s*/g, "+");
+
+function orario(p) {
+  return new Date(p.inizio).toLocaleString("it-IT", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
+}
+
+function statoGara(p) {
+  if (p.stato === "in_corso") return `<span class="live">${esc(p.minuto || "in corso")}</span>`;
+  return { finita: "finita", rinviata: "rinviata" }[p.stato] || esc(orario(p));
+}
+
+function mostra(d) {
+  dati = d;
+  const ci = d.squadre.length > 0;
+  $("vuoto").hidden = d.giornate.length > 0;
+  $("live").hidden = $("aggiorna").hidden = !ci;
+  $("giornate").hidden = !d.giornate.length;
+  $("giornate").innerHTML = d.giornate.map(g => `<option value="${esc(g.stagione)}|${g.giornata}" ${g.stagione === d.stagione && g.giornata === d.giornata ? "selected" : ""}>Giornata ${g.giornata} · ${esc(g.stagione)}</option>`).join("");
+  $("quando").textContent = !ci ? "" : d.aggiornata
+    ? "Aggiornata " + new Date(d.aggiornata).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    : "Risultati non ancora aggiornati";
+  if (!ci) return;
+  const mia = d.squadre.find(s => s.mia);
+  $("testa").innerHTML = `<tr><th class="fissa" scope="col">Squadra</th><th scope="col">Prese ora</th><th scope="col">Max</th>${mia ? '<th scope="col">Vs te</th>' : ""}${
+    d.partite.map(p => `<th class="gara" scope="col" title="${esc(p.casa)} - ${esc(p.trasferta)}">${esc(p.casa.slice(0, 3).toUpperCase())}-${esc(p.trasferta.slice(0, 3).toUpperCase())}<b>${p.gol_casa ?? "–"}${p.gol_casa == null ? "" : `-${p.gol_trasferta}`}</b>${statoGara(p)}</th>`).join("")
+  }<th scope="col">Quota</th></tr>`;
+  $("corpo").innerHTML = d.squadre.map((s, i) => {
+    const per = Object.fromEntries(s.pronostici.map(p => [p.chiave, p]));
+    const diff = mia ? s.ora - mia.ora : 0;
+    return `<tr data-id="${s.id}" tabindex="0" class="${s.mia ? "mia" : ""}">
+      <th class="fissa" scope="row"><span class="pos">${i + 1}</span>${esc(s.squadra)}${s.mia ? '<span class="tu">TU</span>' : ""}${s.da_controllare ? ' <span class="avviso" title="Lettura da controllare">⚠</span>' : ""}</th>
+      <td class="punti">${s.ora}</td><td>${s.massimo}</td>${mia ? `<td>${s.mia ? "" : diff > 0 ? "+" + diff : diff === 0 ? "=" : "−" + -diff}</td>` : ""}
+      ${d.partite.map(g => { const p = per[g.chiave]; return p ? `<td><span class="p ${p.esito}" title="${esc(p.pronostico)}: ${NOME[p.esito]}">${SEGNO[p.esito] || ""}${corto(p.pronostico)}</span></td>` : "<td>–</td>"; }).join("")}
+      <td>${esc(s.quota_totale ?? "?")}</td></tr>`;
+  }).join("");
+}
+
+async function apri(stagione, giornata) {
+  const q = stagione ? `?stagione=${encodeURIComponent(stagione)}&giornata=${giornata}` : "";
+  mostra(await api("/api/live" + q));
+  if (dati.squadre.length && !dati.aggiornata) await aggiorna();
+}
+
+async function aggiorna() {
+  const b = $("aggiorna");
+  if (b.disabled) return;
+  b.disabled = true; b.textContent = "Aggiorno…"; messaggio();
+  try {
+    const d = await api("/api/aggiorna", "POST", { stagione: dati.stagione, giornata: dati.giornata });
+    mostra(d); messaggio(d.avvisi.join(" "));
+  } catch (e) { messaggio(e.message); }
+  b.disabled = false; b.textContent = "Aggiorna risultati";
+}
+
+// ---- caricamento
+const coda = []; let attivi = 0, ultima = null;
 function aggiungi(files) {
+  if (!attivi && !coda.length) $("caricamenti").innerHTML = "";
   for (const f of files) {
-    if (!f.type.startsWith("image/")) continue;
-    document.getElementById("headCols").hidden = false;
-    const riga = document.createElement("div");
-    riga.className = "riga";
-    riga.innerHTML = `
-      <div class="pane schedina">
-        <img alt="Schedina ${esc(f.name)}" src="${URL.createObjectURL(f)}">
-        <div class="meta"><span class="nome">…</span><span class="file">${esc(f.name)}</span></div>
-      </div>
-      <div class="pane risultati"><div class="stato"><div class="spinner"></div>In coda…</div></div>`;
-    lista.prepend(riga);
-    coda.push({ file: f, riga });
+    const li = document.createElement("li");
+    li.textContent = `${f.name}: in coda`;
+    $("caricamenti").append(li);
+    coda.push({ f, li });
   }
   avanza();
 }
-
 function avanza() {
   while (attivi < CONCORRENZA && coda.length) {
-    const job = coda.shift();
-    attivi++;
-    elabora(job).finally(() => { attivi--; avanza(); });
+    const { f, li } = coda.shift();
+    attivi++; li.textContent = `${f.name}: leggo…`;
+    const fd = new FormData(); fd.append("foto", f);
+    api("/api/schedine", "POST", fd).then(r => {
+      ultima = r;
+      li.textContent = `✓ ${r.squadra}, giornata ${r.giornata}${r.sostituita ? " (ha sostituito la precedente)" : ""}`;
+    }).catch(e => { li.className = "errore"; li.textContent = `✗ ${f.name}: ${e.message}`; })
+      .finally(() => {
+        attivi--;
+        if (coda.length) avanza();
+        else if (!attivi && ultima) { const u = ultima; ultima = null; apri(u.stagione, u.giornata).catch(e => messaggio(e.message)); }
+      });
   }
 }
+$("file").addEventListener("change", e => { aggiungi([...e.target.files]); e.target.value = ""; });
+addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("trascina"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("trascina"); });
+addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("trascina"); aggiungi([...e.dataTransfer.files]); });
 
-async function elabora({ file, riga }) {
-  const pane = riga.querySelector(".risultati");
-  pane.innerHTML = `<div class="stato"><div class="spinner"></div>Leggo la schedina e cerco i risultati…</div>`;
-  const fd = new FormData();
-  fd.append("foto", file);
-  try {
-    const res = await fetch("/api/analizza", { method: "POST", body: fd });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.errore || `Errore ${res.status}`);
-    mostra(riga, data.schedina, data.risultati);
-  } catch (e) {
-    pane.innerHTML = `<div class="stato errore">❌ ${esc(e.message)}</div>`;
-    riga.querySelector(".nome").textContent = "—";
-  }
+// ---- dettaglio squadra
+function dettaglio(id) {
+  const s = dati.squadre.find(x => x.id === id), gare = Object.fromEntries(dati.partite.map(p => [p.chiave, p]));
+  const dlg = $("dettaglio");
+  dlg.innerHTML = `<div class="dettaglio">
+    <img src="/api/schedine/${s.id}/foto" alt="Foto della schedina di ${esc(s.squadra)}">
+    <form method="dialog">
+      <label class="nome">Squadra<input type="text" name="squadra" value="${esc(s.squadra)}" required></label>
+      ${s.da_controllare ? '<p class="avviso">Qualcosa non torna nella lettura (quote, partite o pronostici): confronta con la foto.</p>' : ""}
+      ${s.pronostici.map(p => { const g = gare[p.chiave]; return `<div class="rigap"><span>${esc(p.casa)} - ${esc(p.trasferta)} <b>${g && g.gol_casa != null ? `${g.gol_casa}-${g.gol_trasferta}` : ""}</b></span>
+        <input type="text" data-i="${p.indice}" value="${esc(p.pronostico)}" aria-label="Pronostico ${esc(p.casa)} - ${esc(p.trasferta)}"><span class="nota">${NOME[p.esito]}</span></div>`; }).join("")}
+      <p class="errore" role="alert"></p>
+      <div class="azioni"><button class="primario" value="salva">Salva</button>
+        <button type="button" data-a="mia">${s.mia ? "Non è la mia squadra" : "È la mia squadra"}</button>
+        <button type="button" data-a="elimina" class="pericolo">Elimina</button>
+        <span class="spazio"></span><button type="button" data-a="chiudi">Chiudi</button></div>
+    </form></div>`;
+  const form = dlg.querySelector("form"), err = form.querySelector("p.errore");
+  const prova = async fn => { try { await fn(); dlg.close(); } catch (e) { err.textContent = e.message; } };
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const pronostici = {};
+    form.querySelectorAll("[data-i]").forEach(i => { if (i.value !== i.defaultValue) pronostici[i.dataset.i] = i.value; });
+    prova(async () => mostra(await api(`/api/schedine/${s.id}`, "PUT", { squadra: form.elements.squadra.value, pronostici })));
+  });
+  form.addEventListener("click", e => {
+    const a = e.target.dataset.a;
+    if (a === "chiudi") dlg.close();
+    if (a === "mia") prova(async () => { await api("/api/mia-squadra", "POST", { squadra: s.mia ? "" : s.squadra }); await apri(dati.stagione, dati.giornata); });
+    if (a === "elimina" && confirm(`Eliminare la schedina di ${s.squadra}? Non si può annullare.`))
+      prova(async () => mostra(await api(`/api/schedine/${s.id}`, "DELETE")));
+  });
+  dlg.showModal();
 }
-
-function mostra(riga, schedina, risultati) {
-  const utente = schedina.utente || "Senza nome";
-  riga.querySelector(".nome").textContent = `👤 ${utente}`;
-
-  let prese = 0, giocate = 0, quotaParziale = 1;
-  let giornata = null;
-  const righe = schedina.partite.map((p, i) => {
-    const r = risultati[i] || {};
-    if (r.matchday && !giornata) giornata = r.matchday;
-    let cls, icona, ris;
-    if (!r.found) {
-      cls = "nf"; icona = "?"; ris = "non trovata";
-    } else if (r.correct === true) {
-      cls = "ok"; icona = "✓"; ris = r.score; prese++; giocate++;
-      if (typeof p.quota === "number") quotaParziale *= p.quota;
-    } else if (r.correct === false) {
-      cls = "ko"; icona = "✗"; ris = r.score; giocate++;
-    } else {
-      cls = "wait"; icona = "⏳"; ris = "da giocare";
-    }
-    const data = r.played_date || [p.data, p.ora].filter(Boolean).join(" ");
-    return `<tr class="${cls}">
-      <td class="esito">${icona}</td>
-      <td class="partita">${esc(p.casa)} – ${esc(p.trasferta)}<div class="data">${esc(data)}</div></td>
-      <td class="pron"><span class="badge">${esc(p.pronostico)}</span>${p.quota ? ` <span class="data">@${esc(p.quota)}</span>` : ""}</td>
-      <td class="ris">${esc(ris)}</td>
-    </tr>`;
-  }).join("");
-
-  const totale = schedina.partite.length;
-  const daGiocare = totale - giocate;
-  riga.querySelector(".risultati").innerHTML = `
-    <div class="titolo">
-      <h3>${giornata ? `Giornata ${esc(giornata)}` : "Risultati"}</h3>
-      <div class="punteggio">${prese}/${giocate} <small>azzeccate su giocate</small></div>
-    </div>
-    <table>${righe}</table>
-    <div class="riepilogo">
-      <span>💰 Quota schedina <b>${esc(schedina.quota_totale ?? "?")}</b></span>
-      ${prese > 1 ? `<span>📊 Quota parziale <b>${quotaParziale.toFixed(2)}</b></span>` : ""}
-      ${daGiocare > 0 ? `<span>⏳ ${daGiocare} da giocare</span>` : ""}
-    </div>`;
-
-  esiti.push({ utente, prese, giocate, quota: schedina.quota_totale });
-  aggiornaClassifica();
-}
-
-function aggiornaClassifica() {
-  const box = document.getElementById("classifica");
-  if (esiti.length < 2) { box.innerHTML = ""; return; }
-  const ordinati = [...esiti].sort((a, b) => b.prese - a.prese || (b.quota || 0) - (a.quota || 0));
-  box.innerHTML = `<div class="classifica-card"><h2>🏆 Classifica</h2><ol>${
-    ordinati.map(e => `<li><b>${esc(e.utente)}</b> — ${e.prese}/${e.giocate} <span class="q">(quota ${esc(e.quota ?? "?")})</span></li>`).join("")
-  }</ol></div>`;
-}
+$("corpo").addEventListener("click", e => { const r = e.target.closest("tr"); if (r) dettaglio(+r.dataset.id); });
+$("corpo").addEventListener("keydown", e => { if (e.key === "Enter") dettaglio(+e.target.closest("tr").dataset.id); });
+$("aggiorna").addEventListener("click", aggiorna);
+$("giornate").addEventListener("change", e => { const [s, g] = e.target.value.split("|"); messaggio(); apri(s, g).catch(x => messaggio(x.message)); });
+apri().catch(e => messaggio(e.message));
+api("/api/telegram").then(t => { if (t.link) { $("telegram").href = t.link; $("telegram").hidden = t.collegato; } }).catch(() => {});
 </script>
 </body>
 </html>

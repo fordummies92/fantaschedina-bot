@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantaschedina Live</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: light-dark(#f5f6f4, #101412); color: light-dark(#18201b, #e7ece8); font: 16px/1.4 system-ui, sans-serif; }
+  form { width: min(320px, calc(100vw - 32px)); display: grid; gap: 12px; }
+  h1 { font-size: 22px; margin: 0; }
+  label { display: grid; gap: 6px; }
+  input, button { font: inherit; min-height: 48px; border-radius: 8px; padding: 0 12px; border: 1px solid light-dark(#b9c2bb, #3b463f); background: light-dark(#fff, #181d1a); color: inherit; }
+  button { background: light-dark(#14633c, #2f8f5b); border: 0; color: #fff; font-weight: 600; }
+  .errore { color: light-dark(#a51d27, #ff9590); margin: 0; }
+  .errore:empty { display: none; }
+</style>
+</head>
+<body>
+<form method="post" action="/accesso">
+  <h1>Fantaschedina Live</h1>
+  <label>Password<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+  <p class="errore" role="alert"><!--errore--></p>
+  <button>Entra</button>
+</form>
+</body>
+</html>

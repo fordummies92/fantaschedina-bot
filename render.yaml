@@ -1,0 +1,15 @@
+# Render → New → Blueprint: crea l'app gratuita e chiede i tre valori segreti
+services:
+  - type: web
+    name: fantaschedina-live
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /salute
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: TELEGRAM_TOKEN
+        sync: false

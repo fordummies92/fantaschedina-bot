@@ -10,6 +10,9 @@ from PIL import Image
 
 logger = logging.getLogger(__name__)
 
+# Deve essere un modello che legge immagini
+GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
+
 PROMPT = """Analizza questa schedina contenente un'intera giornata di Serie A, quindi 10 partite. Restituisci SOLO un JSON valido, senza testo aggiuntivo.
 
 Struttura richiesta (sostituisci i valori di esempio con quelli reali della schedina):
@@ -84,7 +87,7 @@ def _image_to_base64(image_bytes: bytes) -> str:
 def _call_groq(client: Groq, b64: str, prompt: str, label: str = "groq") -> dict:
     t = time.perf_counter()
     response = client.chat.completions.create(
-        model="meta-llama/llama-4-scout-17b-16e-instruct",
+        model=GROQ_MODEL,
         messages=[
             {
                 "role": "user",
@@ -111,7 +114,7 @@ def _call_groq(client: Groq, b64: str, prompt: str, label: str = "groq") -> dict
 
 
 def _parse_with_groq(image_bytes: bytes) -> dict:
-    """Parser primario: Groq vision LLM."""
+    """Parser di riserva: Groq vision LLM."""
     t_total = time.perf_counter()
     client = Groq(api_key=os.getenv("GROQ_API_KEY"))
     t_b64 = time.perf_counter()
@@ -171,7 +174,7 @@ def _clean_partite(result: dict) -> dict:
 
 
 def _parse_with_deterministic(image_bytes: bytes) -> dict | None:
-    """Fallback deterministico (Tesseract + regex). Ritorna None se fallisce."""
+    """OCR locale (Tesseract + regex). Ritorna None se fallisce."""
     from deterministic_parser import parse_schedina_deterministic
 
     t_det = time.perf_counter()
@@ -190,23 +193,33 @@ def _parse_with_deterministic(image_bytes: bytes) -> dict | None:
         return None
 
 
+def _completa(result: dict | None) -> bool:
+    """10 partite, tutte con un pronostico che sappiamo valutare."""
+    from live import pronostico_valido
+
+    partite = (result or {}).get("partite") or []
+    return len(partite) == 10 and all(pronostico_valido(p.get("pronostico")) for p in partite)
+
+
 def parse_schedina(image_bytes: bytes) -> dict:
     """
-    Parser primario: Groq vision LLM (veloce, ~5s).
-    Fallback: Tesseract deterministico, solo se Groq va in 429 o errore grave.
+    Parser primario: OCR locale (Tesseract), ~1s, la foto non esce dal computer.
+    Riserva: Groq vision, solo se l'OCR non legge una schedina completa.
     """
+    locale = _parse_with_deterministic(image_bytes)
+    if _completa(locale):
+        return locale
+
+    n = len(locale["partite"]) if locale else 0
+    if not os.getenv("GROQ_API_KEY"):
+        logger.warning("[parser] OCR incompleto (%d partite) e nessuna GROQ_API_KEY", n)
+        return locale or {"is_schedina": True, "partite": []}
+    logger.warning("[parser] OCR incompleto (%d partite), provo Groq", n)
     try:
-        result = _parse_with_groq(image_bytes)
-        if len(result.get("partite", [])) < 10:
-            logger.warning("[parser] Groq returned %d partite after retries, trying deterministic", len(result.get("partite", [])))
-            det = _parse_with_deterministic(image_bytes)
-            if det and len(det.get("partite", [])) > len(result.get("partite", [])):
-                logger.info("[parser] deterministic has more partite (%d), using it", len(det.get("partite", [])))
-                return det
-        return result
+        remoto = _parse_with_groq(image_bytes)
     except Exception as e:
-        logger.warning("[parser] Groq failed (%s), falling back to deterministic", e)
-        result = _parse_with_deterministic(image_bytes)
-        if result:
-            return result
-        raise
+        logger.warning("[parser] Groq non disponibile: %s", e)
+        return locale or {"is_schedina": True, "partite": []}
+    if _completa(remoto) or len(remoto.get("partite") or []) > n:
+        return remoto
+    return locale or remoto

@@ -13,3 +13,6 @@ __pycache__/
 # Foto di schedine vere: dati personali, restano sul Mac
 schedina.jpg
 schedine_test/
+
+# Schedine salvate in locale
+data/

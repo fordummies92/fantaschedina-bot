@@ -7,4 +7,6 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY . .
-CMD ["python3", "bot.py"]
+# Un solo processo: coda delle foto e blocchi stanno in memoria
+ENV OMP_THREAD_LIMIT=1
+CMD exec gunicorn web:app --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 8 --timeout 120
