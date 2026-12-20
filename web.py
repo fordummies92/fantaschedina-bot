@@ -17,6 +17,7 @@ import os
 import threading
 import time
 from datetime import timedelta
+from difflib import get_close_matches
 
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, redirect, request, send_from_directory, session
@@ -224,6 +225,13 @@ def aggiorna():
     return jsonify(componi_live(stagione, n, avvisi))
 
 
+def nome_squadra(letto: str) -> str:
+    """L'OCR scambia lettere simili ("fedanny" per "fcdanny"): se il nome somiglia a una squadra nota, è quella."""
+    note = {s.lower(): s for s in archivio.squadre()}
+    vicine = get_close_matches(letto.lower(), note, n=1, cutoff=0.85)
+    return note[vicine[0]] if vicine else letto
+
+
 def acquisisci(foto: bytes) -> dict:
     """Legge la foto, trova la giornata e salva la schedina."""
     try:
@@ -245,6 +253,7 @@ def acquisisci(foto: bytes) -> dict:
         raise ErroreSchedina("Le partite lette non corrispondono a nessuna giornata di Serie A")
 
     squadra = (schedina.get("utente") or "").strip() or f"Coupon {schedina.get('id_coupon') or 'senza nome'}"
+    squadra = nome_squadra(squadra)
     id_, sostituita = archivio.salva_schedina(*trovata, squadra, schedina, foto, tipo)
     return {"id": id_, "squadra": squadra, "stagione": trovata[0], "giornata": trovata[1], "sostituita": sostituita}
 

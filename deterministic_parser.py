@@ -20,7 +20,8 @@ KNOWN_MARKETS = [
     (re.compile(r"GG\s*[/I|l1]?\s*NG", re.I), "GG/NG"),
     (re.compile(r"O/U\s*FT", re.I), "O/U FT"),
     (re.compile(r"MULTIGOAL", re.I), "Multigoal"),
-    (re.compile(r"1X2", re.I), "1X2"),
+    (re.compile(r"RIS\.?\s*ESATTO", re.I), "Ris. Esatto"),
+    (re.compile(r"[1INl4]X2", re.I), "1X2"),  # l'1 iniziale a volte è letto N, I o 4
     (re.compile(r"DC", re.I), "DC"),
 ]
 

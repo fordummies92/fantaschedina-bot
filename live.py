@@ -76,7 +76,7 @@ def chiave(casa: str, trasferta: str) -> str:
 # ---------------------------------------------------------------- pronostici
 
 def _valuta(tokens: list[str], gc: int, gt: int) -> bool | None:
-    esiti = [_check_token(t, determine_outcome(gc, gt), gc + gt, gc > 0 and gt > 0) for t in tokens]
+    esiti = [_check_token(t, determine_outcome(gc, gt), gc + gt, gc > 0 and gt > 0, (gc, gt)) for t in tokens]
     return None if None in esiti else all(esiti)
 
 

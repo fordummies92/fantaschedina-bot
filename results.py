@@ -148,7 +148,8 @@ def determine_outcome(home_goals: int, away_goals: int) -> str:
         return "2"
 
 
-def _check_token(token: str, outcome: str, total: int, both_scored: bool) -> bool | None:
+def _check_token(token: str, outcome: str, total: int, both_scored: bool,
+                 gol: tuple[int, int] = (0, 0)) -> bool | None:
     """Valuta un singolo token di pronostico. Restituisce None se non riconosciuto."""
     t = token.strip().upper()
 
@@ -163,6 +164,11 @@ def _check_token(token: str, outcome: str, total: int, both_scored: bool) -> boo
         return outcome in ("X", "2")
     if t == "12":
         return outcome in ("1", "2")
+
+    # Risultato esatto ("1:1")
+    esatto = re.match(r"^(\d+)\s*:\s*(\d+)$", t)
+    if esatto:
+        return gol == (int(esatto.group(1)), int(esatto.group(2)))
 
     # Goal / No Goal
     if t == "GG":
@@ -224,7 +230,7 @@ def check_prediction(mercato: str, pronostico: str, home_goals: int, away_goals:
         tokens = [t.strip() for t in prono_u.split("+") if t.strip()]
         token_results = []
         for tok in tokens:
-            r = _check_token(tok, outcome, total, both_scored)
+            r = _check_token(tok, outcome, total, both_scored, (home_goals, away_goals))
             if r is None:
                 logger.warning(
                     "[check] token non riconosciuto in combinato: '%s' (full='%s')",
@@ -240,7 +246,7 @@ def check_prediction(mercato: str, pronostico: str, home_goals: int, away_goals:
         return result
 
     # Pronostico singolo
-    r = _check_token(prono_u, outcome, total, both_scored)
+    r = _check_token(prono_u, outcome, total, both_scored, (home_goals, away_goals))
     if r is None:
         logger.warning(
             "[check] pronostico non riconosciuto: '%s' (mercato='%s', ignorato)",

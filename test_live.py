@@ -50,6 +50,13 @@ class Pronostici(unittest.TestCase):
         self.prova("NG", gara("in_corso", 1, 1), "persa")
         self.prova("1X + UNDER (4.5)", gara("in_corso", 5, 0), "persa")
 
+    def test_risultato_esatto(self):
+        self.prova("1:1", gara("finita", 1, 1), "presa")
+        self.prova("1:2", gara("finita", 2, 1), "persa")
+        self.prova("1:1", gara("in_corso", 1, 1), "in_presa")
+        self.prova("1:1", gara("in_corso", 1, 0), "in_persa")
+        self.prova("1:1", gara("in_corso", 2, 0), "persa")
+
     def test_altri_stati(self):
         self.prova("1", gara("attesa"), "attesa")
         self.prova("1", gara("rinviata"), "rinviata")
@@ -97,6 +104,8 @@ class Lettura(unittest.TestCase):
         self.assertEqual(parse_market_line("DC +OVER/UNDER 1X + OVER( 1.5 ) 1.40"), ("DC + Over/Under", "1X + OVER (1.5)", 1.40))
         self.assertEqual(parse_market_line("1X2 + OVER/UNDER 2+OVER(2.5) 2.10"), ("1X2 + Over/Under", "2 + OVER (2.5)", 2.10))
         self.assertEqual(parse_market_line("GGING GG 1.89"), ("GG/NG", "GG", 1.89))
+        self.assertEqual(parse_market_line("Ris.Esatto 1:1 6.30"), ("Ris. Esatto", "1:1", 6.30))
+        self.assertEqual(parse_market_line("NX2 1 1.25"), ("1X2", "1", 1.25))
         self.assertEqual(parse_market_line("1X2 XX 3.20"), ("1X2", "X", 3.20))
         self.assertEqual(parse_market_line("1X2 X 3.45"), ("1X2", "X", 3.45))
 
@@ -139,6 +148,12 @@ class Api(unittest.TestCase):
         import io
         r = self.c.post("/api/schedine", data={"foto": (io.BytesIO(b"ciao"), "a.txt")})
         self.assertEqual(r.status_code, 422)
+
+    def test_nome_squadra(self):
+        self.salva("fcdanny", "1", 2.0); self.salva("Scio92", "1", 2.0)
+        self.assertEqual(web.nome_squadra("fedanny"), "fcdanny")
+        self.assertEqual(web.nome_squadra("scio92"), "Scio92")
+        self.assertEqual(web.nome_squadra("pulperia"), "pulperia")
 
     def test_foto(self):
         id_, _ = self.salva("alfa", "1", 2.0)

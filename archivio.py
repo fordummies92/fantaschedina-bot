@@ -163,6 +163,11 @@ def elimina_schedina(id_: int) -> None:
         con.execute("DELETE FROM schedine WHERE id=?", (id_,))
 
 
+def squadre() -> list[str]:
+    with db() as con:
+        return [r["squadra"] for r in con.execute("SELECT DISTINCT squadra FROM schedine ORDER BY squadra")]
+
+
 def giornate_con_schedine() -> list[dict]:
     with db() as con:
         return [dict(r) for r in con.execute(
