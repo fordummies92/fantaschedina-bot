@@ -26,6 +26,10 @@
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
   h1 { font-size: 22px; margin: 0; }
   .spazio { flex: 1; }
+  .viste { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .schede { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+  .schede button { border: 0; border-radius: 7px; background: none; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .schede button[aria-pressed=true] { background: var(--ok-bg); color: var(--ok); }
   button, select, input { font: inherit; color: inherit; }
   button, select, .btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer; }
   .btn { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
@@ -81,6 +85,8 @@
     .dettaglio { grid-template-columns: 1fr; }
     .dettaglio img { max-height: 300px; object-fit: contain; order: 2; }
     .rigap { grid-template-columns: minmax(0, 1fr) 120px 70px; }
+    .schede { display: flex; width: 100%; }
+    .schede button { flex: 1; min-height: 44px; }
     header .primario { order: 5; width: 100%; min-height: 48px; }
     .fissa { max-width: 150px; overflow: hidden; text-overflow: ellipsis; padding-left: 8px; }
   }
@@ -90,13 +96,19 @@
 <main>
   <header>
     <h1>Fantaschedina Live</h1>
-    <select id="giornate" aria-label="Giornata" hidden></select>
-    <span id="quando" class="nota" role="status"></span>
     <span class="spazio"></span>
     <label class="btn">Carica schedine<input id="file" type="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px"></label>
     <a id="telegram" class="btn" hidden>Collega Telegram</a>
     <button id="aggiorna" class="primario" hidden>Aggiorna risultati</button>
   </header>
+  <div id="viste" class="viste" hidden>
+    <div class="schede" role="group" aria-label="Classifica da vedere">
+      <button id="vistaGiornata" type="button" aria-pressed="true">Giornata</button>
+      <button id="vistaGenerale" type="button" aria-pressed="false">Classifica generale</button>
+    </div>
+    <select id="giornate" aria-label="Scegli la giornata"></select>
+    <span id="quando" class="nota" role="status"></span>
+  </div>
   <p id="messaggio" class="avviso" role="alert" hidden></p>
   <p id="coda" class="nota" role="status" hidden></p>
   <ul id="caricamenti" aria-live="polite"></ul>
@@ -128,7 +140,7 @@ const CONCORRENZA = 3;
 const SEGNO = { illeggibile: "? ", non_trovata: "? " }; // presa e persa: basta il colore
 const NOME = { presa: "presa", persa: "persa", in_presa: "in corso, ora presa", in_persa: "in corso, ora persa",
   attesa: "da giocare", rinviata: "rinviata", illeggibile: "pronostico non letto", non_trovata: "partita non trovata" };
-let dati = null, generale = false, aperte = [];
+let dati = null, generale = false, aperte = [], richiesta = 0;
 
 async function api(url, metodo = "GET", corpo) {
   const opz = { method: metodo };
@@ -157,13 +169,20 @@ function statoGara(p) {
   return { finita: "finita", rinviata: "rinviata" }[p.stato] || esc(orario(p));
 }
 
+function segnaVista(suGenerale) {
+  generale = suGenerale;
+  $("vistaGiornata").setAttribute("aria-pressed", !suGenerale);
+  $("vistaGenerale").setAttribute("aria-pressed", suGenerale);
+  $("giornate").hidden = suGenerale;
+}
+
 function mostra(d) {
-  dati = d; generale = false; $("generale").hidden = true;
+  richiesta++; dati = d; segnaVista(false); $("generale").hidden = true;
   const ci = d.squadre.length > 0;
   $("vuoto").hidden = d.giornate.length > 0;
   $("live").hidden = $("aggiorna").hidden = !ci;
-  $("giornate").hidden = !d.giornate.length;
-  $("giornate").innerHTML = '<option value="generale">Classifica generale</option>' + d.giornate.map(g => `<option value="${esc(g.stagione)}|${g.giornata}" ${g.stagione === d.stagione && g.giornata === d.giornata ? "selected" : ""}>Giornata ${g.giornata} · ${esc(g.stagione)}</option>`).join("");
+  $("viste").hidden = !d.giornate.length;
+  $("giornate").innerHTML = d.giornate.map(g => `<option value="${esc(g.stagione)}|${g.giornata}" ${g.stagione === d.stagione && g.giornata === d.giornata ? "selected" : ""}>Giornata ${g.giornata} · ${esc(g.stagione)}</option>`).join("");
   $("quando").textContent = !ci ? "" : d.aggiornata
     ? "Aggiornata " + new Date(d.aggiornata).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
     : "Risultati non ancora aggiornati";
@@ -192,10 +211,12 @@ async function apri(stagione, giornata) {
 }
 
 async function apriGenerale() {
+  const mia = ++richiesta;
   const g = await api(`/api/generale?stagione=${encodeURIComponent(dati.stagione)}`);
-  generale = true; aperte = g.aperte;
+  if (mia !== richiesta) return; // intanto è stata aperta un'altra vista
+  segnaVista(true); aperte = g.aperte;
   $("live").hidden = true; $("generale").hidden = false; $("aggiorna").hidden = !aperte.length;
-  $("giornate").value = "generale"; $("quando").textContent = aperte.length && aperte.includes(dati.giornata) && dati.aggiornata
+  $("quando").textContent = aperte.length && aperte.includes(dati.giornata) && dati.aggiornata
     ? "Live, aggiornata " + new Date(dati.aggiornata).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : `Stagione ${g.stagione}`;
   $("testaGen").innerHTML = `<tr><th class="fissa" scope="col">Squadra</th><th scope="col">Totale</th>${aperte.length ? `<th scope="col">Live ${aperte.join(", ")}ª</th>` : ""}${g.giornate.map(n => `<th scope="col">${n}ª${g.aperte.includes(n) ? "<br>in corso" : ""}</th>`).join("")}</tr>`;
   $("corpoGen").innerHTML = g.squadre.map(s => `<tr class="${s.mia ? "mia" : ""}"><th class="fissa" scope="row"><span class="pos">${s.posizione}</span>${esc(s.squadra)}${s.mia ? '<span class="tu">TU</span>' : ""}${!s.movimento ? "" : s.movimento > 0 ? `<span class="mov su" title="Posizioni guadagnate">▲${s.movimento}</span>` : `<span class="mov giu" title="Posizioni perse">▼${-s.movimento}</span>`}</th>
@@ -294,7 +315,9 @@ function dettaglio(id) {
 $("corpo").addEventListener("click", e => { const r = e.target.closest("tr"); if (r?.dataset.id) dettaglio(+r.dataset.id); });
 $("corpo").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("tr").dataset.id) dettaglio(+e.target.closest("tr").dataset.id); });
 $("aggiorna").addEventListener("click", aggiorna);
-$("giornate").addEventListener("change", e => { if (e.target.value === "generale") { messaggio(); return apriGenerale().catch(x => messaggio(x.message)); } const [s, g] = e.target.value.split("|"); messaggio(); apri(s, g).catch(x => messaggio(x.message)); });
+$("vistaGiornata").addEventListener("click", () => { messaggio(); mostra(dati); });
+$("vistaGenerale").addEventListener("click", () => { messaggio(); apriGenerale().catch(x => messaggio(x.message)); });
+$("giornate").addEventListener("change", e => { const [s, g] = e.target.value.split("|"); messaggio(); apri(s, g).catch(x => messaggio(x.message)); });
 
 // ---- foto in arrivo da Telegram: mostra quante ne mancano e aggiorna la tabella man mano
 let codaPrima = 0, contePrima = null;
@@ -314,7 +337,7 @@ async function controllaCoda() {
     } else if (codaPrima) {
       const nuove = Object.entries(conte()).map(([k, v]) => [k.split("|")[1], v - (contePrima[k] || 0)]).filter(x => x[1] > 0);
       $("coda").textContent = nuove.length
-        ? "Arrivate da Telegram: " + nuove.map(([g, q]) => `${q} in giornata ${g}`).join(", ") + ". Cambi giornata dal menu in alto."
+        ? "Arrivate da Telegram: " + nuove.map(([g, q]) => `${q} in giornata ${g}`).join(", ") + ". Le vedi in Giornata, scegliendo dal menu in alto."
         : "Messaggi di Telegram letti: nessuna squadra nuova.";
     }
     if (n || codaPrima) $("coda").hidden = false;
