@@ -159,6 +159,20 @@ def quota_torna(schedina: dict) -> bool:
         return False
 
 
+PUNTATA = 2  # euro giocati su ogni schedina
+
+
+def quota_presi(pronostici: list[dict]) -> float | None:
+    """Come nella classifica del gruppo: quote dei soli pronostici presi (finora) moltiplicate, per la puntata."""
+    presi = [p for p in pronostici if p["esito"] in ("presa", "in_presa")]
+    if not presi:
+        return 0
+    try:
+        return round(math.prod(float(p["quota"]) for p in presi) * PUNTATA, 2)
+    except (KeyError, TypeError, ValueError):
+        return None  # una quota non è stata letta
+
+
 def componi_live(stagione: str, n: int, avvisi: list[str] | None = None) -> dict:
     g = archivio.giornata(stagione, n)
     partite = sorted(g["partite"], key=lambda p: (p["inizio"], p["casa"]))
@@ -181,7 +195,7 @@ def componi_live(stagione: str, n: int, avvisi: list[str] | None = None) -> dict
             "id": s["id"],
             "squadra": s["squadra"],
             "id_coupon": s["id_coupon"],
-            "quota_totale": s["quota_totale"],
+            "quota": quota_presi(pronostici),
             "caricata": s["caricata"],
             "pronostici": pronostici,
             "prese": prese,
@@ -196,11 +210,13 @@ def componi_live(stagione: str, n: int, avvisi: list[str] | None = None) -> dict
             squadre[-1].update(prese=ufficiale["punti"], ora=ufficiale["punti"], massimo=ufficiale["punti"], ufficiale=True)
     # Chi ha solo il punteggio ufficiale: la schedina è andata persa
     for u in ufficiali.values():
-        squadre.append({"id": None, "squadra": u["squadra"], "quota_totale": None, "pronostici": [],
+        squadre.append({"id": None, "squadra": u["squadra"], "quota": None, "pronostici": [],
                         "prese": u["punti"], "ora": u["punti"], "massimo": u["punti"], "contati": None, "ufficiale": True,
                         "mia": bool(mia) and u["squadra"].lower() == mia.lower(), "da_controllare": False})
-    # Più punti, poi quota più alta
-    squadre.sort(key=lambda s: (-s["ora"], -s["prese"], -(s["quota_totale"] or 0)))
+    # Più punti, poi quota dei presi più alta. A pari punti la posizione è la stessa
+    squadre.sort(key=lambda s: (-s["ora"], -s["prese"], -(s["quota"] or 0)))
+    for s in squadre:
+        s["posizione"] = 1 + sum(a["ora"] > s["ora"] for a in squadre)
     return {"stagione": stagione, "giornata": n, "aggiornata": g["aggiornata"],
             "partite": partite, "squadre": squadre, "avvisi": avvisi or [],
             "giornate": archivio.giornate_con_schedine()}

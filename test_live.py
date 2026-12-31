@@ -133,6 +133,22 @@ class Api(unittest.TestCase):
         self.assertEqual([s["squadra"].lower() for s in d["squadre"]], ["gamma", "beta", "alfa"])
         self.assertEqual([(s["ora"], s["prese"], s["massimo"]) for s in d["squadre"]], [(1, 0, 1)] * 2 + [(0, 0, 1)])
 
+    def test_quota_solo_presi_e_pari_merito(self):
+        archivio.salva_giornata("2026-2027", 16, [gara("finita", 1, 0), {**gara("finita", 0, 0), "chiave": "roma-lazio"}], None)
+
+        def salva(nome, primo, secondo):
+            partite = [{"casa": c, "trasferta": t, "pronostico": p, "quota": q}
+                       for (c, t), (p, q) in zip((("Inter", "Milan"), ("Roma", "Lazio")), (primo, secondo))]
+            archivio.salva_schedina("2026-2027", 16, nome, {"quota_totale": 99, "partite": partite}, b"x", "image/jpeg")
+
+        salva("alta", ("1", 1.5), ("2", 9.0))   # quota totale più alta, ma il 9 è sbagliato
+        salva("bassa", ("1", 2.0), ("1", 1.2))
+        salva("zero", ("2", 3.0), ("1", 2.0))
+        salva("ignota", ("1", None), ("1", 2.0))
+        d = self.c.get("/api/live").get_json()
+        self.assertEqual([(s["posizione"], s["squadra"], s["quota"]) for s in d["squadre"]],
+                         [(1, "bassa", 4.0), (1, "alta", 3.0), (1, "ignota", None), (4, "zero", 0)])
+
     def test_modifica(self):
         a, _ = self.salva("alfa", "2", 5.0); self.salva("beta", "1", 2.0)
         self.c.post("/api/mia-squadra", json={"squadra": "alfa"})

@@ -115,7 +115,7 @@
       <span><span class="p persa">1X</span> persa</span>
       <span><span class="p in_presa">1X</span> in corso, ora presa</span>
       <span><span class="p in_persa">1X</span> in corso, ora persa</span>
-      <span>Ogni presa vale 1 punto, il risultato esatto 3. A pari punti conta la quota più alta. * = punteggio della classifica ufficiale. Clicca una squadra per foto e correzioni.</span>
+      <span>Ogni presa vale 1 punto, il risultato esatto 3. A pari punti la posizione è la stessa e viene prima la quota più alta: quote dei soli pronostici presi moltiplicate, per 2 € di puntata. * = punteggio della classifica ufficiale. Clicca una squadra per foto e correzioni.</span>
     </div>
   </div>
 </main>
@@ -171,17 +171,17 @@ function mostra(d) {
   const mia = d.squadre.find(s => s.mia);
   $("testa").innerHTML = `<tr><th class="fissa" scope="col">Squadra</th><th scope="col">Punti ora</th><th scope="col">Max</th>${mia ? '<th scope="col">Vs te</th>' : ""}${
     d.partite.map(p => `<th class="gara" scope="col" title="${esc(p.casa)} - ${esc(p.trasferta)}">${esc(p.casa.slice(0, 3).toUpperCase())}-${esc(p.trasferta.slice(0, 3).toUpperCase())}<b>${p.gol_casa ?? "–"}${p.gol_casa == null ? "" : `-${p.gol_trasferta}`}</b>${statoGara(p)}</th>`).join("")
-  }<th scope="col">Quota</th></tr>`;
-  $("corpo").innerHTML = d.squadre.map((s, i) => {
+  }<th scope="col" title="Quote dei pronostici presi moltiplicate, per 2 € di puntata">Quota</th></tr>`;
+  $("corpo").innerHTML = d.squadre.map(s => {
     const per = Object.fromEntries(s.pronostici.map(p => [p.chiave, p]));
     const diff = mia ? s.ora - mia.ora : 0;
     const uff = s.ufficiale && s.contati !== s.ora;
     const nota = s.contati === null ? "Schedina persa: punteggio dalla classifica ufficiale" : `Classifica ufficiale: l'app ne conta ${s.contati}`;
     return `<tr ${s.id ? `data-id="${s.id}" tabindex="0"` : ""} class="${s.mia ? "mia" : ""}">
-      <th class="fissa" scope="row"><span class="pos">${i + 1}</span>${esc(s.squadra)}${s.mia ? '<span class="tu">TU</span>' : ""}${s.da_controllare ? ' <span class="avviso" title="Lettura da controllare">⚠</span>' : ""}</th>
+      <th class="fissa" scope="row"><span class="pos">${s.posizione}</span>${esc(s.squadra)}${s.mia ? '<span class="tu">TU</span>' : ""}${s.da_controllare ? ' <span class="avviso" title="Lettura da controllare">⚠</span>' : ""}</th>
       <td class="punti">${s.ora}${uff ? `<abbr title="${nota}" style="text-decoration:none">*</abbr>` : ""}</td><td>${s.massimo}</td>${mia ? `<td>${s.mia ? "" : diff > 0 ? "+" + diff : diff === 0 ? "=" : "−" + -diff}</td>` : ""}
       ${d.partite.map(g => { const p = per[g.chiave]; return p ? `<td><span class="p ${p.esito}" title="${esc(p.pronostico)}: ${NOME[p.esito]}">${SEGNO[p.esito] || ""}${corto(p.pronostico)}</span></td>` : "<td>–</td>"; }).join("")}
-      <td>${esc(s.quota_totale ?? "–")}</td></tr>`;
+      <td>${s.quota == null ? "–" : s.quota.toFixed(2)}</td></tr>`;
   }).join("");
 }
 
