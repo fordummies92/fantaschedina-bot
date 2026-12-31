@@ -172,6 +172,16 @@ class Api(unittest.TestCase):
         self.assertEqual(web.nome_squadra("scio92"), "Scio92")
         self.assertEqual(web.nome_squadra("pulperia"), "pulperia")
 
+    def test_nomi_simili_restano_due_squadre(self):
+        self.salva("mario91", "1", 2.0); self.salva("Giulia", "1", 2.0)
+        for nome in ("mario92", "mario9", "Giulio"):
+            self.assertEqual(web.nome_squadra(nome), nome)
+        self.assertEqual(web.nome_squadra("mari091"), "mario91")
+        # Due squadre note ugualmente vicine: non si sceglie a caso
+        self.salva("luca0", "1", 2.0); self.salva("lucao", "1", 2.0)
+        self.assertEqual(web.nome_squadra("luea0"), "luea0")
+        self.assertEqual(web.nome_squadra("LUCAO"), "lucao")
+
     def test_foto(self):
         id_, _ = self.salva("alfa", "1", 2.0)
         r = self.c.get(f"/api/schedine/{id_}/foto")

@@ -17,7 +17,6 @@ import os
 import threading
 import time
 from datetime import timedelta
-from difflib import get_close_matches
 
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, redirect, request, send_from_directory, session
@@ -273,11 +272,24 @@ def aggiorna():
     return jsonify(componi_live(stagione, n, avvisi))
 
 
+# Caratteri che l'OCR confonde. Due cifre diverse non coincidono mai: "mario91" e "mario92" sono due squadre.
+_SOSIA = str.maketrans("ei01259v", "clolzsgu") | {ord("8"): "b", ord("q"): "g"}
+
+
+def _sagoma(nome: str) -> str:
+    return nome.lower().replace("rn", "m").translate(_SOSIA)
+
+
 def nome_squadra(letto: str) -> str:
-    """L'OCR scambia lettere simili ("fedanny" per "fcdanny"): se il nome somiglia a una squadra nota, è quella."""
+    """
+    L'OCR scambia lettere simili ("fedanny" per "fcdanny"): se cambiano solo quelle, è la squadra nota.
+    Nel dubbio il nome resta com'è: una squadra doppia si rinomina, una schedina sostituita è persa.
+    """
     note = {s.lower(): s for s in archivio.squadre()}
-    vicine = get_close_matches(letto.lower(), note, n=1, cutoff=0.85)
-    return note[vicine[0]] if vicine else letto
+    if letto.lower() in note:
+        return note[letto.lower()]
+    uguali = [s for s in note.values() if _sagoma(s) == _sagoma(letto)]
+    return uguali[0] if len(uguali) == 1 else letto
 
 
 def acquisisci(foto: bytes) -> dict:
