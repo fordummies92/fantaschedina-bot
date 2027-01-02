@@ -140,11 +140,17 @@ def stato_telegram():
 # ---------------------------------------------------------------- live
 
 def calendario(stagione: str, n: int) -> list[dict]:
-    """Partite della giornata: dall'archivio, altrimenti dalla rete."""
+    """Partite della giornata: dall'archivio, altrimenti dalla rete, altrimenti dalla copia di riserva."""
     with _rete:
         partite = archivio.giornata(stagione, n)["partite"]
         if not partite:
-            partite = live.scarica_calendario(stagione, n)
+            try:
+                partite = live.scarica_calendario(stagione, n)
+            except Exception as e:  # TheSportsDB blocca per 2 minuti dopo circa 30 richieste (429)
+                partite = live.calendario_di_riserva(stagione, n)
+                if not partite:
+                    raise
+                logger.warning("TheSportsDB non risponde, uso il calendario di riserva: %s", e)
             if partite:
                 archivio.salva_giornata(stagione, n, partite, None)
         return partite

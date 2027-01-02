@@ -123,6 +123,15 @@ class Api(unittest.TestCase):
         s = {"quota_totale": quota, "partite": [{"casa": "Inter", "trasferta": "Milan", "pronostico": pronostico, "quota": quota}]}
         return archivio.salva_schedina("2026-2027", 16, nome, s, b"x", "image/jpeg")
 
+    def test_calendario_di_riserva(self):
+        with patch.object(live, "scarica_calendario", side_effect=OSError):
+            partite = web.calendario("2026-2027", 17)
+            self.assertEqual(len(partite), 10)
+            self.assertIn("cagliari-genoa", {p["chiave"] for p in partite})
+            self.assertEqual(archivio.giornata("2026-2027", 17)["partite"], partite)
+            with self.assertRaises(OSError):
+                web.calendario("2099-2100", 17)
+
     def test_classifica_e_sostituzione(self):
         self.salva("alfa", "2", 5.0); self.salva("beta", "1", 2.0)
         _, sostituita = self.salva("Gamma", "1", 1.5)

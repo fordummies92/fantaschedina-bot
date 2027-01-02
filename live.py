@@ -5,12 +5,14 @@ Live della giornata: calendario, punteggi in tempo reale e stato dei pronostici.
 - ESPN dà punteggio e minuto delle partite in corso
 Nessuna delle due richiede una chiave.
 """
+import json
 import logging
 import re
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from difflib import get_close_matches
+from pathlib import Path
 
 import requests
 
@@ -152,6 +154,12 @@ def _da_sportsdb(e: dict) -> dict:
 
 def scarica_calendario(stagione: str, giornata: int) -> list[dict]:
     return [_da_sportsdb(e) for e in _fetch_round(giornata, stagione)]
+
+
+def calendario_di_riserva(stagione: str, giornata: int) -> list[dict]:
+    """Copia salvata nel progetto, senza punteggi: orari e rinvii possono essere vecchi."""
+    file = Path(__file__).with_name(f"calendario_{stagione}.json")
+    return json.loads(file.read_text()).get(str(giornata), []) if file.exists() else []
 
 
 def _da_espn(evento: dict) -> tuple[str, dict]:
